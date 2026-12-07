@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fenómeno El Niño | Observatorio para la Democracia y Gobernabilidad</title>
+  <!-- Fuentes del manual de marca: Montserrat (títulos y texto) y Source Serif 4 (palabra clave) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=c6bb774">
+  <link rel="stylesheet" href="../../comun/tema.css?v=c6bb774">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=c6bb774">
+  <link rel="stylesheet" href="estilos.css?v=c6bb774">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cabecera-interior">
+      <div>
+        <h1>Fenómeno El Niño: sala de salud</h1>
+        <p class="subtitulo">Dengue, leptospirosis, diarreas, camas y vacunas: lo que el Minsa publica en tableros separados, reunido en un solo lugar.</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="filtros" id="filtros" aria-label="Filtros"></section>
+
+  <nav class="modulos" role="tablist" aria-label="Módulos">
+    <button role="tab" id="tab-panorama" aria-controls="m-panorama" data-modulo="panorama">Panorama</button>
+    <button role="tab" id="tab-dengue" aria-controls="m-dengue" data-modulo="dengue">Dengue</button>
+    <button role="tab" id="tab-lepto" aria-controls="m-lepto" data-modulo="lepto">Leptospirosis</button>
+    <button role="tab" id="tab-eda" aria-controls="m-eda" data-modulo="eda">Diarreas (EDA)</button>
+    <button role="tab" id="tab-hospitales" aria-controls="m-hospitales" data-modulo="hospitales">Hospitales y vacunas</button>
+    <button role="tab" id="tab-fuentes" aria-controls="m-fuentes" data-modulo="fuentes">Fuentes</button>
+  </nav>
+
+  <main>
+    <section class="modulo" id="m-panorama" role="tabpanel" aria-labelledby="tab-panorama">
+      <p class="resumen" id="r-panorama" aria-live="polite">Cargando datos…</p>
+      <div class="kpis" id="k-panorama"></div>
+      <article class="tarjeta">
+        <header><h3>Dónde se juntan los problemas</h3><p>Elige un indicador en el encabezado de la tabla para verlo en el mapa y ordenar las regiones. Más oscuro es una situación más grave.</p></header>
+        <div class="mapa-y-matriz">
+          <div><p class="titulo-mapa" id="t-panorama"></p><div id="mapa-panorama"></div><div id="ley-panorama"></div></div>
+          <div class="matriz-caja" id="matriz" tabindex="0" role="region" aria-label="Indicadores por región"></div>
+        </div>
+        <p class="pista">Que los casos suban junto con las lluvias no prueba que El Niño sea la causa. «4 semanas» son las últimas cuatro completas de cada fuente. Haz clic en una región para ver su detalle.</p>
+      </article>
+    </section>
+
+    <section class="modulo" id="m-dengue" role="tabpanel" aria-labelledby="tab-dengue" hidden>
+      <p class="resumen" id="r-dengue" aria-live="polite"></p>
+      <div class="kpis kpis-4" id="k-dengue"></div>
+      <article class="tarjeta">
+        <header><h3>Casos de dengue por semana</h3><p>2026 frente a 2017 (Niño costero) y los tres últimos años. Semanas epidemiológicas.</p></header>
+        <div id="g-dengue-semana" class="grafico alto"></div>
+        <p class="aviso" id="a-dengue"></p>
+      </article>
+      <div class="grilla">
+        <article class="tarjeta">
+          <header><h3>Muertes por semana en 2026</h3><p>Incluye las que siguen en investigación. La última semana está incompleta.</p></header>
+          <div id="g-dengue-muertes" class="grafico bajo"></div>
+        </article>
+        <article class="tarjeta">
+          <header><h3>Casos por año desde 2000</h3><p id="p-dengue-anual"></p></header>
+          <div id="g-dengue-anual" class="grafico bajo"></div>
+        </article>
+      </div>
+      <article class="tarjeta">
+        <header><h3>Distritos con casos en 2026</h3><p>El tamaño del círculo es el número de casos acumulados.</p></header>
+        <div class="mapa-y-tabla"><div id="mapa-distritos"></div><div class="tabla-caja" id="t-distritos" tabindex="0" role="region" aria-label="Distritos con más casos"></div></div>
+        <p class="pista" id="p-distritos"></p>
+      </article>
+      <article class="tarjeta">
+        <header><h3>Casos por etapa de vida</h3><p>Dato nacional, 2026.</p></header>
+        <div id="g-dengue-edad" class="grafico"></div>
+      </article>
+    </section>
+
+    <section class="modulo" id="m-lepto" role="tabpanel" aria-labelledby="tab-lepto" hidden>
+      <p class="resumen" id="r-lepto" aria-live="polite"></p>
+      <div class="kpis kpis-4" id="k-lepto"></div>
+      <article class="tarjeta">
+        <header><h3>Casos de leptospirosis por semana</h3><p id="p-lepto-semana"></p></header>
+        <div id="g-lepto-semana" class="grafico"></div>
+      </article>
+      <article class="tarjeta">
+        <header><h3>Casos por cada 100 mil habitantes</h3><p>Acumulado de 2026, confirmados y probables.</p></header>
+        <div class="mapa-y-tabla"><div><div id="mapa-lepto"></div><div id="ley-lepto"></div></div><div id="rk-lepto"></div></div>
+      </article>
+      <div class="grilla">
+        <article class="tarjeta">
+          <header><h3>Casos frente a 2025</h3><p>Barra: 2026. Línea vertical: 2025, a la misma semana. Diez regiones con más casos.</p></header>
+          <div id="g-lepto-comp" class="grafico"></div>
+        </article>
+        <article class="tarjeta">
+          <header><h3>Muertes por región</h3><p>Acumulado de 2026. Regiones con tres o más muertes y la región elegida.</p></header>
+          <div id="g-lepto-muertes" class="grafico"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="modulo" id="m-eda" role="tabpanel" aria-labelledby="tab-eda" hidden>
+      <p class="resumen" id="r-eda" aria-live="polite"></p>
+      <div class="kpis kpis-4" id="k-eda"></div>
+      <article class="tarjeta">
+        <header><h3>Episodios de diarrea por semana</h3><p>Enfermedad diarreica aguda (EDA). Una persona puede tener más de un episodio. El eje no empieza en cero.</p></header>
+        <div id="g-eda-semana" class="grafico"></div>
+      </article>
+      <article class="tarjeta">
+        <header><h3>Cambio frente a 2025</h3><p>Episodios acumulados a la misma semana.</p></header>
+        <div id="g-eda-cambio" class="grafico"></div>
+      </article>
+      <article class="tarjeta">
+        <header><h3>Episodios por cada mil habitantes</h3><p>Acumulado de 2026.</p></header>
+        <div class="mapa-y-tabla"><div><div id="mapa-eda"></div><div id="ley-eda"></div></div><div id="rk-eda"></div></div>
+      </article>
+    </section>
+
+    <section class="modulo" id="m-hospitales" role="tabpanel" aria-labelledby="tab-hospitales" hidden>
+      <p class="resumen" id="r-hospitales" aria-live="polite"></p>
+      <div class="kpis kpis-4" id="k-hospitales"></div>
+      <div class="grilla">
+        <article class="tarjeta">
+          <header><h3>Camas ocupadas por dengue, según tipo</h3><p id="p-camas"></p></header>
+          <div id="g-camas-tipo" class="grafico"></div>
+        </article>
+        <article class="tarjeta">
+          <header><h3>Máximo de camas ocupadas por dengue en cada mes</h3><p>Dato nacional, 2026. Diciembre es parcial.</p></header>
+          <div id="g-camas-mes" class="grafico bajo"></div>
+        </article>
+      </div>
+      <article class="tarjeta">
+        <header><h3>Camas libres por región</h3><p>De cada 100 camas, cuántas están libres. Todas las enfermedades, de la región con menos a la que tiene más.</p></header>
+        <div class="controles"><div class="filtro-local"><span id="lbl-cama">Tipo de cama</span><div class="segmentado claro" role="group" aria-labelledby="lbl-cama" id="c-cama"><button type="button" data-cama="hosp">Hospitalización</button><button type="button" data-cama="uci">UCI</button></div></div></div>
+        <div id="g-camas-libres" class="grafico"></div>
+      </article>
+      <article class="tarjeta">
+        <header><h3>Egresos hospitalarios por dengue y por fiebre hemorrágica sin especificar</h3><p>Dato nacional por mes, 2026. Códigos CIE-10 A97 y A99.</p></header>
+        <div id="g-egresos" class="grafico"></div>
+        <p class="aviso">El salto del dengue desde setiembre puede ser en parte un cambio de registro: ese mes el código A99 cae a cero. No conviene leer el alza de egresos por sí sola.</p>
+      </article>
+      <div class="grilla">
+        <article class="tarjeta">
+          <header><h3>Primera dosis contra el dengue, por región</h3><p>Avance sobre la meta. Solo hay meta en estas regiones.</p></header>
+          <div id="g-vacuna" class="grafico"></div>
+        </article>
+        <article class="tarjeta">
+          <header><h3>Vacunación por distrito</h3><p>Puede pasar de 100 % porque se cuenta donde se aplicó la dosis, no donde vive la persona.</p></header>
+          <div class="tabla-caja" id="t-vacuna" tabindex="0" role="region" aria-label="Vacunación por distrito"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="modulo" id="m-fuentes" role="tabpanel" aria-labelledby="tab-fuentes" hidden>
+      <p class="resumen">Cada cifra viene de un tablero distinto del Minsa, con su propia fecha de corte. Por eso los totales no siempre son del mismo día.</p>
+      <article class="tarjeta"><header><h3>De dónde sale cada dato</h3></header><div class="matriz-caja" id="t-fuentes" tabindex="0" role="region" aria-label="Fuentes"></div></article>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p><strong>Fuentes:</strong> Ministerio de Salud: Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (salas de dengue, zoonosis y EDA, y datos abiertos de vigilancia 2000-2025) y REUNIS (camas, egresos y vacunación). Cálculos del Observatorio.</p>
+    <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue incluyen las que están en investigación. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población implícita en las incidencias del CDC. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
+    <p>Dato más reciente: <span id="actualizado"></span>.</p>
+    <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
+  </footer>
+
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=c6bb774"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=c6bb774"></script>
+  <script src="../../comun/config.js?v=c6bb774"></script>
+  <script src="../../comun/base.js?v=c6bb774"></script>
+  <script src="../../comun/graficos.js?v=c6bb774"></script>
+  <script src="../../comun/mapa.js?v=c6bb774"></script>
+  <script src="../../comun/filtros.js?v=c6bb774"></script>
+  <script src="tablero.js?v=c6bb774"></script>
+</body>
+</html>

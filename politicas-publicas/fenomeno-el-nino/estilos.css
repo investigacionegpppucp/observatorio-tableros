@@ -1,0 +1,30 @@
+/* Estilos propios del tablero del Fenómeno El Niño */
+.modulos button { min-width: 0; }
+.kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mapa-y-matriz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 24px; margin-top: 14px; align-items: start; }
+.titulo-mapa { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--navy); }
+.matriz-caja { overflow-x: auto; margin-top: 4px; }
+.matriz { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
+.matriz thead th { padding: 0; vertical-align: bottom; font-weight: 600; }
+.matriz thead button { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 44px; padding: 6px; text-align: center; line-height: 1.25; cursor: pointer; color: var(--texto-suave); border-radius: 3px; }
+.matriz thead button:hover { background: var(--fondo); color: var(--navy); }
+.matriz thead button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.matriz thead button:focus-visible, .matriz tbody button:focus-visible { outline: 3px solid var(--azul); outline-offset: 1px; }
+.matriz tbody th { text-align: left; font-weight: 500; white-space: nowrap; padding: 0; }
+.matriz tbody th button { all: unset; cursor: pointer; display: block; padding: 3px 8px 3px 2px; }
+.matriz tbody th button:hover { text-decoration: underline; }
+.matriz td { text-align: center; padding: 3px 6px; border-radius: 2px; font-variant-numeric: tabular-nums; }
+.matriz tr.elegida th { font-weight: 700; color: var(--azul); }
+.matriz tr.elegida td { font-weight: 700; box-shadow: inset 0 0 0 1px var(--navy); }
+.matriz tfoot :is(td, th) { font-weight: 700; padding: 6px 2px; text-align: center; }
+.matriz tfoot th { text-align: left; }
+#t-fuentes .tabla { min-width: 860px; }
+#t-fuentes a { color: var(--azul); font-weight: 600; }
+@media (max-width: 1100px) { .mapa-y-matriz { grid-template-columns: minmax(0, 1fr); } .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px; }
+  .kpi-valor { font-size: 25px; }
+  .matriz { min-width: 700px; }
+  .matriz :is(tbody, tfoot) th { position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+}
