@@ -185,3 +185,31 @@
   .con-orden thead button { gap: 4px; padding: 6px 5px; }
   .tabla.con-orden td { padding-left: 5px; padding-right: 5px; }
 }
+
+/* Vistas de la curva de dengue: en celular, una opción por fila */
+@media (max-width: 560px) {
+  .c-curva button { flex: 1 1 100%; border-right: 0; border-bottom: 1px solid var(--linea); }
+  .c-curva button:last-child { border-bottom: 0; }
+}
+
+/* Casos por semana: al cambiar de vista el gráfico entra con un fundido */
+.grafico.cambia, #m-dengue .cambia, .edad-cols .cambia { animation: aparece 0.3s ease-out; }
+
+/* ---------- Etapa de vida: porcentaje y cantidad, dengue, leptospirosis y diarreas ---------- */
+.edad-cols { display: block; }
+.edad-cols .controles { margin-top: 14px; }
+.edad-cols .lectura { margin-top: 12px; }
+.leyenda-edad { margin-top: 14px; }
+.leyenda-edad span { display: inline-flex; align-items: center; }
+.leyenda-edad i { flex: none; }
+.edad-der { margin-top: 24px; }
+.edad-der .sub-grafico { margin-top: 0; }
+.edad-cols .can > div > .sub-grafico:first-child { margin-top: 14px; }
+.edad-cols [hidden] { display: none; }
+@media (min-width: 901px) {
+  .ancha.con-dos .edad-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; align-items: start; }
+  .ancha.con-dos .edad-der { margin-top: 12px; }
+  #t-edad-lepto .can:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; }
+}
+
+.edad-cols .lectura strong { white-space: nowrap; }

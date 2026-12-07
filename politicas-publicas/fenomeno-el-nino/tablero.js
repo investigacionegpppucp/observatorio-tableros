@@ -4,13 +4,13 @@
    Datos: datos.json, que arma procesos/fenomeno-el-nino/procesar.py. Los arreglos por región
    siguen el orden de D.regiones (25 departamentos; Lima va entera).
    Patrón: un objeto `estado`, funciones para leer los datos y una sola render().
-   Parámetros de URL: ?modulo=dengue &region=PIURA &ind=lepto &cama=uci &embed=1
+   Parámetros de URL: ?modulo=dengue &region=PIURA &ind=lepto &cama=uci &curva=corrido|acumulada &edad=cantidad &embed=1
    Las muertes son solo confirmadas (dengue y leptospirosis); las de diarreas no se cuentan.
    ========================================================= */
 const MODULOS = ["panorama", "dengue", "lepto", "eda", "hospitales", "fuentes"];
 const NACIONAL = "NACIONAL";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
-const estado = { modulo: "panorama", region: NACIONAL, ind: "dengue", dir: "", cama: "hosp" };
+const estado = { modulo: "panorama", region: NACIONAL, ind: "dengue", dir: "", cama: "hosp", curva: "comparar", edad: "porcentaje" };
 // Colores por tema (de claro a oscuro) y escalas de los mapas
 const COLOR = { dengue: "#e2284d", lepto: "#7f32c8", eda: "#008768", azul: "#2841dd" };
 const ESCALA = {
@@ -19,6 +19,7 @@ const ESCALA = {
   eda: ["#78c4b1", "#3fa58d", "#008768", "#005e49", "#00382c"],
 };
 // Colores de los años de comparación (finos y rotulados en su pico)
+const CORRIDO = 2021;      // primer año de la vista de corrido
 const ANIO = { 2017: "#008768", 2023: "#0a7bc2", 2024: "#7f32c8", 2025: "#99b3b3" };
 
 let D, GEO, REG, NOMBRE, IND, SC;   // SC: última semana completa de dengue
@@ -127,20 +128,37 @@ const seleccion = () => (esNac(estado.region) ? null : new Set([estado.region]))
 /* ---------- Líneas por semana ----------
    series: [{ nombre, valores, color, fuerte, pos }]; parcial: la última semana de la serie fuerte va punteada;
    rotular: cada serie lleva su nombre en su pico (pos: dónde va el rótulo).
+   acumulado: las series solo suben; el nombre va al final de cada una y los que se encimarían se separan.
    Con replaceMerge y un id por serie, al cambiar de región las líneas se transforman en vez de redibujarse. */
-function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular = false } = {}) {
+function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular = false, acumulado = false } = {}) {
   const t = Obs.tema(), el = document.getElementById(id), g = Obs.grafico(id);
   const largo = Math.max(...series.map((s) => s.valores.length));
   const largoFuerte = series.find((s) => s.fuerte).valores.length;
   const eje = Array.from({ length: largo }, (_, i) => i + desde);
   const txt = { fontFamily: t.fuente, fontSize: 14, color: t.textoSuave };
-  const lista = [];
+  const lista = [], fmt = (v) => N(v, acumulado ? 1 : 0), corrido = new Map();
+  if (acumulado) {
+    const tope = Math.max(...series.map((s) => s.valores.at(-1))) || 1, alto = el.clientHeight - 130;
+    let y = Infinity;
+    for (const s of series.filter((s) => !s.fuerte).sort((a, b) => b.valores.at(-1) - a.valores.at(-1))) {
+      const real = (s.valores.at(-1) / tope) * alto;
+      y = Math.min(real, y - 17);
+      corrido.set(s, real - y);
+    }
+    // si los últimos quedaron bajo el eje, se sube todo el grupo que se apiló
+    let piso = -4;
+    for (const s of [...corrido.keys()].reverse()) {
+      const real = (s.valores.at(-1) / tope) * alto, final = Math.max(real - corrido.get(s), piso);
+      corrido.set(s, real - final);
+      piso = final + 17;
+    }
+  }
   for (const s of series) {
     const corta = s.fuerte && parcial, n = s.valores.length;
     const pico = Math.max(...s.valores);
     const marca = rotular && pico > 0 ? { animation: false, silent: true, symbol: "circle", symbolSize: s.fuerte ? 9 : 7, itemStyle: { color: s.color, borderColor: "#fff", borderWidth: 1.5 },
-      label: { show: true, position: s.pos ?? "top", distance: 6, formatter: s.nombre, fontFamily: t.fuente, fontSize: 14, fontWeight: 700, color: t.texto, textBorderColor: "#fff", textBorderWidth: 4 },
-      data: [{ coord: [s.valores.indexOf(pico), pico] }] } : undefined;
+      label: { show: true, position: s.pos ?? "top", distance: 6, formatter: s.nombre, fontFamily: t.fuente, fontSize: 14, fontWeight: 700, color: t.texto, textBorderColor: "#fff", textBorderWidth: 4, offset: [0, corrido.get(s) ?? 0] },
+      data: [{ coord: [acumulado ? n - 1 : s.valores.indexOf(pico), pico] }] } : undefined;
     const base = { type: "line", symbol: "circle", symbolSize: s.fuerte ? 6 : 5, showSymbol: false, itemStyle: { color: s.color }, z: s.fuerte ? 5 : 2, emphasis: { focus: "series" } };
     lista.push({ ...base, id: `s-${s.nombre}`, name: s.nombre, data: corta ? s.valores.slice(0, n - 1) : s.valores, lineStyle: { width: s.fuerte ? 3.5 : 1.5, color: s.color }, markPoint: marca });
     if (corta) lista.push({ ...base, id: `s-${s.nombre}-inc`, name: `${s.nombre} (incompleta)`, data: s.valores.map((v, i) => (i >= n - 2 ? v : null)), lineStyle: { width: 2.5, color: s.color, type: [3, 4] } });
@@ -151,11 +169,56 @@ function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular 
     legend: { show: series.length > 1, top: 0, left: 0, data: series.map((s) => s.nombre), icon: "rect", itemWidth: 16, itemHeight: 4, itemGap: 18, textStyle: txt },
     tooltip: { ...Obs.tooltipBase(), trigger: "axis", formatter: (ps) => `<strong>Semana ${ps[0].name}</strong>` + ps
       .filter((p) => p.value != null && !(p.seriesName.endsWith("(incompleta)") && p.dataIndex < largoFuerte - 1))
-      .map((p) => `<br>${p.marker}${p.seriesName}: <strong>${N(p.value)}</strong>`).join("") },
-    grid: { left: 62, right: rotular ? 28 : 16, top: series.length > 1 ? (el.clientWidth < 560 ? 64 : 44) : 24, bottom: 52 },
+      .map((p) => `<br>${p.marker}${p.seriesName}: <strong>${fmt(p.value)}</strong>`).join("") },
+    grid: { left: 62, right: acumulado ? 54 : rotular ? 28 : 16, top: series.length > 1 ? (el.clientWidth < 560 ? 64 : 44) : 24, bottom: 52 },
     xAxis: { type: "category", data: eje, boundaryGap: false, name: "Semana epidemiológica", nameLocation: "middle", nameGap: 32, nameTextStyle: txt, axisTick: { show: false }, axisLine: { lineStyle: { color: t.linea } }, axisLabel: { ...txt, hideOverlap: true, interval: (i) => largo < 25 || eje[i] === 1 || eje[i] % (el.clientWidth < 560 ? 8 : 4) === 0 } },
-    yAxis: { type: "value", scale: !cero, minInterval: 1, splitLine: { lineStyle: { color: t.linea } }, axisLabel: { ...txt, formatter: (v) => N(v) } },
+    yAxis: { type: "value", scale: !cero, minInterval: acumulado ? 0 : 1, splitLine: { lineStyle: { color: t.linea } }, axisLabel: { ...txt, formatter: (v) => N(v, acumulado && v % 1 ? 1 : 0) } },
     series: lista,
+  }, { replaceMerge: ["series"] });
+  // Rótulos de pico que chocan (a menos de ~30 px en vertical y ~48 en horizontal): se quita el del año menos reciente, que la leyenda ya identifica
+  if (rotular && !acumulado && el.clientWidth) {
+    const ctx = medidor(); ctx.font = `700 14px ${t.fuente}`;
+    const puestos = [], quitar = [];
+    for (const s of [...series].filter((x) => Math.max(...x.valores) > 0).sort((a, b) => +b.nombre - +a.nombre)) {
+      const i = s.valores.indexOf(Math.max(...s.valores)), [px, py] = g.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [i, Math.max(...s.valores)]), w = ctx.measureText(s.nombre).width;
+      const pos = s.pos ?? "top", c = { top: [px, py - 20], bottom: [px, py + 20], left: [px - 6 - w / 2, py], right: [px + 6 + w / 2, py] }[pos] ?? [px, py - 20];
+      if (puestos.some((q) => Math.abs(q[0] - c[0]) < 48 && Math.abs(q[1] - c[1]) < 30)) quitar.push(s); else puestos.push(c);
+    }
+    if (quitar.length) g.setOption({ series: quitar.map((s) => ({ id: `s-${s.nombre}`, markPoint: { data: [{ symbolSize: 0, label: { show: false } }] } })) });
+  }
+}
+
+/* ---------- De corrido: una barra por semana ----------
+   puntos: [{ a: año, sem: semana, v: valor }] en orden; o.incompleta: la última barra va en un tono más claro.
+   Con un solo año (leptospirosis por región) el eje muestra la semana; con varios, el año en su mitad y un separador entre años. */
+const mezcla = (hex, p) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * p + 255 * (1 - p)).toString(16).padStart(2, "0")).join("");
+function barrasSemana(id, puntos, o) {
+  const t = Obs.tema(), el = document.getElementById(id), g = Obs.grafico(id), angosto = el.clientWidth < 560;
+  const txt = { fontFamily: t.fuente, fontSize: 14, color: t.textoSuave };
+  const n = puntos.length, tope = Math.max(...puntos.map((p) => p.v)), unAnio = puntos.every((p) => p.a === puntos[0].a);
+  const lim = o.incompleta ? n - 1 : n;
+  // Se rotula el pico de los años con olas visibles; en celular, solo el mayor y el de 2026
+  const anios = [...new Set(puntos.map((p) => p.a))];
+  const maxLocal = (i) => puntos.slice(Math.max(0, i - 8), i + 9).every((p) => p.v <= puntos[i].v);   // máximo en ±8 semanas de toda la serie
+  const picos = new Set(anios.map((a) => puntos.reduce((m, p, i) => (p.a === a && i < lim && (m < 0 || p.v > puntos[m].v) ? i : m), -1))
+    .filter((i) => i >= 0 && puntos[i].v > 0 && maxLocal(i) && (puntos[i].v === tope || puntos[i].a === 2026 || (!angosto && !unAnio && puntos[i].v > tope * 0.12))));
+  const datos = puntos.map((p, i) => {
+    if (picos.has(i)) return { value: p.v, label: { show: true, position: "top", distance: 4, offset: [i > n - 12 && !unAnio ? -12 : 0, 0], formatter: N(p.v), fontFamily: t.fuente, fontSize: 14, fontWeight: 700, color: t.texto, textBorderColor: "#fff", textBorderWidth: 4 } };
+    if (o.incompleta && i === n - 1) return { value: p.v, itemStyle: { color: mezcla(o.color, 0.5) } };
+    return p.v;
+  });
+  g.resize();
+  g.setOption({
+    textStyle: { fontFamily: t.fuente }, animationDurationUpdate: 450,
+    tooltip: { ...Obs.tooltipBase(), trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(4,35,85,.10)" } },
+      formatter: (ps) => { const i = ps[0].dataIndex, p = puntos[i]; return `<strong>Semana ${p.sem} de ${p.a}</strong><br>${casos(p.v, ...o.un)}${o.incompleta && i === n - 1 ? " (incompleta)" : ""}`; } },
+    grid: { left: 62, right: 28, top: 34, bottom: unAnio ? 52 : 40 },
+    xAxis: { type: "category", data: puntos.map((p) => `${p.a}-${p.sem}`), boundaryGap: true, axisLine: { lineStyle: { color: t.linea } }, axisTick: { show: false },
+      name: unAnio ? `Semana epidemiológica de ${puntos[0].a}` : "", nameLocation: "middle", nameGap: 32, nameTextStyle: txt,
+      splitLine: { show: !unAnio, interval: (i) => i > 0 && puntos[i].sem === 1, lineStyle: { color: t.linea } },
+      axisLabel: { ...txt, hideOverlap: true, interval: (i) => (unAnio ? puntos[i].sem % (angosto ? 4 : 2) === 0 : puntos[i].sem === 26), formatter: (v) => (unAnio ? v.split("-")[1] : v.slice(0, 4)) } },
+    yAxis: { type: "value", minInterval: 1, max: tope ? null : 4, splitLine: { lineStyle: { color: t.linea } }, axisLabel: { ...txt, formatter: (v) => N(v) } },
+    series: [{ id: "barras", type: "bar", barCategoryGap: unAnio ? "30%" : "8%", itemStyle: { color: o.color }, emphasis: { itemStyle: { color: o.oscuro } }, data: datos }],
   }, { replaceMerge: ["series"] });
 }
 
@@ -419,28 +482,312 @@ function tabDengue() {
     requestAnimationFrame(() => mapaDist.redimensionar());
   }
 
-  semanas("g-dengue-semana", [
-    { nombre: "2026", valores: d.s, color: COLOR.dengue, fuerte: true, pos: "left" },
-    ...[2017, 2023, 2024, 2025].map((a) => ({ nombre: String(a), valores: serie(q.curvas[a], r), color: ANIO[a], pos: { 2023: "right", 2024: "left" }[a] ?? "top" })),
-  ], { parcial: true, rotular: true });
-  $("#a-dengue").textContent = `La semana ${q.semana} está incompleta (línea punteada) y la ${SC} todavía puede subir por notificaciones atrasadas: la baja final no indica que la ola esté cediendo.`;
+  curva("dengue");
 
-  // Muertes confirmadas por región y por etapa de vida
-  Obs.barras("g-dengue-muertes", marcar(REG.map((x) => ({ clave: x, etiqueta: NOMBRE.get(x), valor: val(q.muertes, x) })), COLOR.dengue), { color: COLOR.dengue, alClic: elegir, nombre: "Muertes confirmadas" });
-  // Las edades por región salen de la sala semanal; las muertes confirmadas por edad solo existen para el Perú
-  const er = q.edades_region, regional = !esNac(r), casosEdad = (x, i) => (regional ? er.regiones[r][i] : x[1]);
-  const hayEdad = q.edades.some((x, i) => casosEdad(x, i) > 0);
-  $("#s-dengue-edad").textContent = !regional ? "Casos en el Perú" : hayEdad ? `Casos en ${NOMBRE.get(r)}, a la semana ${er.semana}` : `${NOMBRE.get(r)} no tiene casos a la semana ${er.semana}`;
-  $("#g-dengue-edad").hidden = !hayEdad;
-  $("#s-dengue-edad-m").textContent = "Muertes confirmadas en el Perú";
-  $("#p-dengue-edad").textContent = regional ? "Por edad, el Minsa publica las muertes confirmadas solo para todo el país." : "";
-  if (hayEdad) Obs.barras("g-dengue-edad", q.edades.map((x, i) => ({ clave: x[0], etiqueta: x[0], valor: casosEdad(x, i) })), { ordenar: false, color: COLOR.dengue, nombre: "Casos", alto: 200 });
-  Obs.barras("g-dengue-edad-m", q.edades.map((x) => ({ clave: x[0], etiqueta: x[0], valor: x[2] })), { ordenar: false, color: COLOR.dengue, nombre: "Muertes confirmadas", alto: 200 });
-  $("#g-dengue-edad-m").setAttribute("aria-label", "Muertes confirmadas por etapa de vida");
+  // Muertes confirmadas por región
+  etapas("dengue", etapasDengue(r));
+  // En escritorio, las filas se reparten para igualar la altura de la tarjeta vecina (en celular, nada cambia)
+  const tj = $("#t-edad-dengue"), gr = tj.parentElement, gm = $("#g-dengue-muertes"), tm = gm.closest(".tarjeta");
+  let alto = null;
+  if (innerWidth > 900) {
+    gr.style.alignItems = "start";
+    alto = tj.offsetHeight - (gm.getBoundingClientRect().top - tm.getBoundingClientRect().top) - 17;
+    gr.style.alignItems = "";
+  }
+  Obs.barras("g-dengue-muertes", marcar(REG.map((x) => ({ clave: x, etiqueta: NOMBRE.get(x), valor: val(q.muertes, x) })), COLOR.dengue), { color: COLOR.dengue, alClic: elegir, nombre: "Muertes confirmadas", alto: alto > 300 ? alto : null });
 
   const anual = serie(q.anual, r);
   $("#p-dengue-anual").textContent = `2026 va hasta el ${fecha(q.corte)}.`;
   columnasAnio("g-dengue-anual", [...q.anios, 2026], [...anual, d.total], COLOR.dengue, "Casos");
+}
+
+/* ---------- Casos por semana: un solo componente para dengue, leptospirosis y diarreas ----------
+   Tres vistas que comparten las tres pestañas (estado.curva): un año sobre otro, de corrido (una barra por semana) y tasa acumulada.
+   Cada tema declara: color, unidad, primer año de la vista de corrido, si la última semana es incompleta y de dónde salen sus datos.
+   datos(r) devuelve { actual, anio(a), comparar: [{ a, color, pos }], corrido: [años], ultima, soloActual }. */
+const edaAnio = (a, r) => (a === 2026 ? (esNac(r) ? D.eda.nacional[2026] : D.eda.s2026[r])
+  : a === 2025 ? (esNac(r) ? D.eda.nacional[2025] : D.eda.s2025[r])
+  : (esNac(r) && D.eda.nacional[a]) || (D.eda.curvas?.[a] ? serie(D.eda.curvas[a], r) : null));
+const AVISO_POB = "Todos los años usan la población de 2026, así que las tasas de años anteriores pueden diferir un poco de las oficiales.";
+const CURVA = {
+  dengue: {
+    id: "g-dengue-semana", color: COLOR.dengue, escala: ESCALA.dengue, un: ["caso", "casos"], por: 1e5, incompleta: true, ceroComparar: true,
+    datos: (r) => ({ actual: serie(D.dengue.casos, r), anio: (a) => serie(D.dengue.curvas[a], r), ultima: D.dengue.semana,
+      comparar: [2017, 2023, 2024, 2025].map((a) => ({ a, color: ANIO[a], pos: { 2023: "right", 2024: "left" }[a] ?? "top" })),
+      corrido: Object.keys(D.dengue.curvas).map(Number).filter((a) => a >= CORRIDO) }),
+    textos: (d, r) => ({
+      comparar: ["Casos de dengue por semana", "2026 frente a 2017 (Niño costero) y los tres últimos años. Semanas epidemiológicas.",
+        `La semana ${d.ultima} está incompleta (línea punteada) y la ${SC} todavía puede subir por notificaciones atrasadas: la baja final no indica que la ola esté cediendo.`],
+      corrido: [`Casos de dengue por semana desde ${CORRIDO}`, "Todas las semanas seguidas, una después de otra. Los números marcan el pico de los años con más casos.",
+        `La semana ${d.ultima} de 2026 está incompleta (barra clara) y la ${SC} todavía puede subir por notificaciones atrasadas.`],
+      acumulada: ["Tasa acumulada de dengue", "Casos por 100 mil habitantes, sumados desde la semana 1 de cada año.",
+        `La semana ${d.ultima} está incompleta (línea punteada). Todos los años usan la población de 2026, así que las tasas anteriores, sobre todo la de 2017, pueden diferir un poco de las oficiales.`],
+    }),
+  },
+  lepto: {
+    id: "g-lepto-semana", color: COLOR.lepto, escala: ESCALA.lepto, un: ["caso", "casos"], por: 1e5, incompleta: true, ceroComparar: true,
+    datos: (r) => {
+      const q = D.lepto, nac = esNac(r);
+      return { actual: nac ? q.nacional[2026] : q.semanal[r], anio: (a) => q.nacional[a], ultima: q.semana, soloActual: !nac, desde: nac ? 1 : q.desde,
+        comparar: [[2023, "bottom", ANIO[2023]], [2024, "bottom", ANIO[2017]], [2025, "top", ANIO[2025]]].map(([a, pos, color]) => ({ a, color, pos })),
+        corrido: Object.keys(q.nacional).map(Number).filter((a) => a >= 2022 && a < 2026) };
+    },
+    textos: (d, r) => ({
+      region: [`Casos de leptospirosis por semana en ${lugar(r)}, 2026`, `Por región, el Minsa publica los casos por semana solo desde la semana ${D.lepto.desde} de 2026. Confirmados y probables.`,
+        `La semana ${d.ultima} está incompleta (barra clara) y todavía puede subir por notificaciones atrasadas.`],
+      comparar: ["Casos de leptospirosis por semana", "2026 frente a 2023, 2024 y 2025. Confirmados y probables. Semanas epidemiológicas.",
+        `La semana ${d.ultima} está incompleta (línea punteada) y todavía puede subir por notificaciones atrasadas.`],
+      corrido: ["Casos de leptospirosis por semana desde 2022", "Todas las semanas seguidas, una después de otra. Confirmados y probables. Los números marcan el pico de los años con más casos.",
+        `La semana ${d.ultima} de 2026 está incompleta (barra clara) y todavía puede subir por notificaciones atrasadas.`],
+      acumulada: ["Tasa acumulada de leptospirosis", "Casos por 100 mil habitantes, sumados desde la semana 1 de cada año.",
+        `La semana ${d.ultima} está incompleta (línea punteada). ${AVISO_POB}`],
+    }),
+  },
+  eda: {
+    id: "g-eda-semana", color: COLOR.eda, escala: ESCALA.eda, un: ["episodio", "episodios"], por: 1e3, incompleta: false, ceroComparar: false,
+    datos: (r) => {
+      const anios = [2021, 2022, 2023, 2024, 2025, 2026].filter((a) => edaAnio(a, r));
+      return { actual: edaAnio(2026, r), anio: (a) => edaAnio(a, r), ultima: D.eda.semana,
+        comparar: [[2023, "right", ANIO[2023]], [2024, "top", ANIO[2024]], [2025, "bottom", ANIO[2025]]].filter(([a]) => edaAnio(a, r)).map(([a, pos, color]) => ({ a, color, pos })),
+        corrido: anios.filter((a) => a < 2026) };
+    },
+    textos: (d) => ({
+      comparar: ["Episodios de diarrea por semana", "Enfermedad diarreica aguda (EDA). 2026 frente a 2023, 2024 y 2025. Una persona puede tener más de un episodio. El eje no empieza en cero.", `La semana ${d.ultima} todavía puede subir por notificaciones atrasadas.`],
+      corrido: [`Episodios de diarrea por semana desde ${CORRIDO}`, "Todas las semanas seguidas, una después de otra. Una persona puede tener más de un episodio. Los números marcan el pico de los años con más episodios.", `La semana ${d.ultima} todavía puede subir por notificaciones atrasadas.`],
+      acumulada: ["Tasa acumulada de diarreas", "Episodios por mil habitantes, sumados desde la semana 1 de cada año. Enfermedad diarreica aguda (EDA).", AVISO_POB],
+    }),
+  },
+};
+const curvaPrevia = {};
+function curva(tema) {
+  const c = CURVA[tema], r = estado.region, d = c.datos(r), el = $(`#${c.id}`);
+  const v = d.soloActual ? "region" : estado.curva;
+  document.querySelectorAll(`#c-curva-${tema} [data-curva]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.curva === estado.curva));
+  if (tema === "lepto") $("#ctl-curva-lepto").hidden = !!d.soloActual;      // por región solo hay 2026: no hay vistas que elegir
+  const [titulo, sub, aviso] = c.textos(d, r)[v];
+  $(`#t-curva-${tema}`).textContent = titulo;
+  $(`#sub-curva-${tema}`).textContent = sub;
+  $(`#a-${tema}`).textContent = aviso;
+  $(`#a-${tema}`).hidden = !aviso;
+  el.setAttribute("aria-label", `${titulo}. ${v === "acumulada" ? "Líneas por año." : v === "comparar" ? "Una línea por año." : "Una barra por semana."}`);
+  if (curvaPrevia[tema] !== v) {                         // cada vista tiene su propio eje: se limpia y entra con un fundido
+    Obs.grafico(c.id).clear();
+    if (curvaPrevia[tema]) { el.classList.remove("cambia"); void el.offsetWidth; el.classList.add("cambia"); }
+  }
+  curvaPrevia[tema] = v;
+  const color = { color: c.color, oscuro: c.escala[3], un: c.un, incompleta: c.incompleta };
+  if (v === "region") return barrasSemana(c.id, d.actual.map((x, i) => ({ a: 2026, sem: d.desde + i, v: x })), color);
+  if (v === "corrido") {
+    const puntos = [...d.corrido, 2026].flatMap((a) => (a === 2026 ? d.actual : d.anio(a)).map((x, i) => ({ a, sem: i + 1, v: x })));
+    return barrasSemana(c.id, puntos, color);
+  }
+  const acumular = (s) => { let t = 0; return s.map((x) => tasa((t += x), r, c.por)); };
+  const f = v === "acumulada" ? acumular : (s) => s;
+  semanas(c.id, [
+    { nombre: "2026", valores: f(d.actual), color: c.color, fuerte: true, pos: v === "acumulada" ? "top" : "left" },
+    ...d.comparar.map((x) => ({ nombre: String(x.a), valores: f(d.anio(x.a)), color: x.color, pos: v === "acumulada" ? "right" : x.pos })),
+  ], { parcial: c.incompleta, rotular: true, acumulado: v === "acumulada", cero: v === "acumulada" || c.ceroComparar });
+}
+
+/* ---------- Etapa de vida: el mismo componente para dengue, leptospirosis y diarreas ----------
+   Dos formas (estado.edad): «Porcentaje» (barras apiladas al 100 %, una fila por población, más un segundo gráfico que responde
+   qué etapa pesa más) y «Cantidad» (barras con los números). Cada pestaña arma sus datos (etapasDengue, etapasLepto, etapasEda)
+   y etapas() los dibuja. c = { etapas, colores, filas, lectura, vacio, pocos, subP, subC, nota, segundo, cantidad }. */
+const ETAPA_FRASE = ["los niños", "los adolescentes", "las personas de 18 a 29 años", "las personas de 30 a 59 años", "las personas de 60 años a más"];
+const NAVY = "#042354";
+const luminancia = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+const contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+// Tinta del número dentro de un segmento: navy sobre los tonos claros, blanca sobre los oscuros (la de mayor contraste)
+const tintaSobre = (h) => (contraste(h, NAVY) >= contraste(h, "#ffffff") ? NAVY : "#ffffff");
+// Tonos de las etapas: la escala del tema (en leptospirosis, el segundo tono se aclara un poco para que el número navy llegue a 4,5 de contraste)
+const tonosEdad = (tema, n) => (n === 2 ? [ESCALA[tema][0], ESCALA[tema][3]] : tema === "lepto" ? ESCALA.lepto.map((h, i) => (i === 1 ? "#aa7ede" : h)) : ESCALA[tema]);
+const medidor = () => (Obs.__medidor ??= document.createElement("canvas").getContext("2d"));
+const sumaCol = (obj, k) => suma(REG.map((x) => obj[x][k]));
+const pct = (v, total) => (total ? (v / total) * 100 : 0);
+
+function apiladas(id, c, resumen) {
+  const t = Obs.tema(), el = document.getElementById(id), g = Obs.grafico(id), ancho = el.clientWidth;
+  if (!ancho) return;
+  // En celular el nombre de cada fila va encima de su barra y la barra usa todo el ancho
+  const arriba = ancho < 480, izq = arriba ? 0 : Math.min(200, Math.round(ancho * 0.34)), der = 6, trazo = ancho - izq - der, ctx = medidor(), banda = arriba ? 74 : 58;
+  el.style.height = `${c.filas.length * banda + 12}px`;
+  g.resize();
+  ctx.font = `700 14px ${t.fuente}`;
+  // Se rotula con un decimal; si no cabe, con el entero; si tampoco, sin rótulo
+  const rotulo = (p) => [`${N(p, 1)} %`, `${N(p, 0)} %`].find((x) => p > 0 && (p / 100) * trazo >= ctx.measureText(x).width + 8) ?? null;
+  const series = c.etapas.map((nombre, i) => ({
+    id: `e-${i}`, name: nombre, type: "bar", stack: "total", barWidth: arriba ? 30 : 34, itemStyle: { color: c.colores[i], borderColor: "#fff", borderWidth: 2 },
+    emphasis: { focus: "none", itemStyle: { borderColor: "#fff", borderWidth: 2, shadowBlur: 8, shadowColor: "rgba(4,35,85,.45)" } },
+    label: { show: true, position: "inside", fontFamily: t.fuente, fontSize: 14, fontWeight: 700, color: tintaSobre(c.colores[i]) },
+    data: c.filas.map((f) => { const p = pct(f.v[i], suma(f.v)), r = rotulo(p); return { value: p, label: { show: r != null, formatter: r ?? "" } }; }),
+  }));
+  const nombres = arriba ? c.filas.map((f, k) => ({ id: `n-${k}`, type: "text", left: 0, top: 4 + k * banda + 2, style: { text: f.nombre, font: `600 14px ${t.fuente}`, fill: t.texto, textVerticalAlign: "top" } })) : [];
+  g.setOption({
+    textStyle: { fontFamily: t.fuente }, animationDurationUpdate: 450,
+    tooltip: { ...Obs.tooltipBase(), trigger: "item", formatter: (p) => { const f = c.filas[p.dataIndex], n = f.v[p.seriesIndex];
+      return `<strong>${Obs.escapar(f.nombre)}</strong><br>${p.marker}${Obs.escapar(c.etapas[p.seriesIndex])}: <strong>${N(p.value, 1)} %</strong><br>${N(n)} ${c.unidad}`; } },
+    grid: { left: izq, right: der, top: 4, bottom: 4 },
+    xAxis: { type: "value", min: 0, max: 100, show: false },
+    yAxis: { type: "category", inverse: true, data: c.filas.map((f) => f.nombre), axisTick: { show: false }, axisLine: { show: false },
+      axisLabel: { show: !arriba, fontFamily: t.fuente, fontSize: 14, fontWeight: 600, color: t.texto, width: izq - 12, overflow: "break", lineHeight: 18, interval: 0 } },
+    graphic: { elements: nombres },
+    series,
+  }, { replaceMerge: ["series", "graphic"] });
+  el.setAttribute("aria-label", resumen);
+}
+
+function etapas(p, c) {
+  const modo = c.pocos ? "cantidad" : estado.edad;           // con muy pocos casos no se comparan porcentajes
+  const con = { pct: modo === "porcentaje" && !c.vacio, can: modo === "cantidad" && !c.vacio };
+  const dos = !!(con.pct && c.segundo);
+  document.querySelectorAll(`#c-edad-${p} [data-edad]`).forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.edad === modo);
+    if (b.dataset.edad === "porcentaje") { b.disabled = !!c.pocos; b.title = c.pocos ? "Con tan pocos casos, los porcentajes no son comparables" : ""; }
+  });
+  $(`#sub-${p}-edad`).textContent = modo === "porcentaje" ? c.subP : c.subC;
+  $(`#lec-${p}-edad`).innerHTML = c.lectura;
+  card(p).querySelector(".controles").hidden = !!c.vacio;
+  $(`#p-${p}-edad`).textContent = c.nota ?? "";
+  const bloques = [[`#b-pct-${p}`, con.pct], [`#b-can-${p}`, con.can], [`#b-2-${p}`, dos]];
+  const previo = card(p).dataset.modo;
+  for (const [sel, ver] of bloques) { const b = $(sel); if (b.hidden === ver) { b.hidden = !ver; if (ver && previo) { b.classList.remove("cambia"); void b.offsetWidth; b.classList.add("cambia"); } } }
+  card(p).dataset.modo = modo;
+  card(p).classList.toggle("con-dos", dos);
+  if (con.pct) {
+    $(`#ley-${p}-edad`).innerHTML = c.etapas.map((e, i) => `<span><i style="background:${c.colores[i]}"></i>${Obs.escapar(e)}</span>`).join("");
+    const resumen = `${c.titulo}, en porcentaje. ` + c.filas.map((f) => `${f.nombre}: ` + c.etapas.map((e, i) => `${e} ${N(pct(f.v[i], suma(f.v)), 1)} %`).join(", ")).join(". ") + ".";
+    apiladas(`g-${p}-edad-p`, c, resumen);
+  }
+  if (dos) c.segundo();
+  if (con.can) for (const k of c.cantidad) {
+    const el = $(`#g-${p}-edad${k.sufijo}`), sub = $(`#s-${p}-edad${k.sufijo}`);
+    sub.textContent = k.sub;
+    el.hidden = sub.hidden = !k.items;
+    if (k.items) { Obs.barras(el.id, k.items, { ordenar: false, color: c.color, nombre: k.nombre, alto: 200 }); el.setAttribute("aria-label", `${k.sub}, por etapa de vida`); }
+  }
+}
+const card = (p) => $(`#t-edad-${p}`);
+
+// Lectura: la etapa que más pesa en las muertes (nacional) o la que más se aparta del Perú (región), en puntos porcentuales
+const lecNacional = (c, m, nombre) => {
+  const tc = suma(c), tm = suma(m);
+  if (!tm) return "";
+  let k = 0, mejor = -Infinity;
+  c.forEach((x, i) => { const d = pct(m[i], tm) - pct(x, tc); if (d > mejor) { mejor = d; k = i; } });
+  return `${mayus(ETAPA_FRASE[k])} son el <strong>${N(pct(c[k], tc), 1)} %</strong> de los casos y el <strong>${N(pct(m[k], tm), 1)} %</strong> de las ${nombre}.`;
+};
+const lecRegion = (reg, peru, lug, que, frases = ETAPA_FRASE) => {
+  const tr = suma(reg), tp = suma(peru);
+  let k = 0, mejor = -1;
+  reg.forEach((x, i) => { const d = Math.abs(pct(x, tr) - pct(peru[i], tp)); if (d > mejor) { mejor = d; k = i; } });
+  return `En ${lug}, ${frases[k]} son el <strong>${N(pct(reg[k], tr), 1)} %</strong> de ${que}; en el Perú, el <strong>${N(pct(peru[k], tp), 1)} %</strong>.`;
+};
+const POCOS = 30;
+
+// Segundo gráfico, región: % de la región en cada etapa (barra) frente al % del Perú (marca); cada fila dice ambos números
+function frenteAlPeru(p, c, reg, peru, lug, color, unid) {
+  $(`#s-${p}-edad-2`).textContent = `${c.grupo}, ${lug} frente al Perú`;
+  $(`#ley-${p}-edad-2`).innerHTML = `<span><i style="background:${color}"></i>Barra: porcentaje de ${unid} de ${lug}</span><span><i class="marca" style="background:${NAVY}"></i>Marca: porcentaje en el Perú</span>`;
+  const t = Obs.tema(), el = $(`#g-${p}-edad-2`), g = Obs.grafico(el.id), tr = suma(reg), tp = suma(peru), ancho = el.clientWidth;
+  if (!ancho) return;
+  const angosto = ancho < 480, izq = Math.min(ancho >= 700 ? 290 : 230, Math.round(ancho * (angosto ? 0.4 : 0.38)));
+  const filas = c.etapas.map((e, i) => ({ e, v: pct(reg[i], tr), q: pct(peru[i], tp), color: c.colores[i] }));
+  const ctx = medidor(); ctx.font = `700 14px ${t.fuente}`;
+  const txt = (f) => [`${N(f.v, 1)} %`, angosto ? `(Perú ${N(f.q, 1)})` : `(Perú: ${N(f.q, 1)} %)`];
+  const anchoRot = Math.max(...filas.map((f) => { const [a, b] = txt(f); return angosto ? Math.max(ctx.measureText(a).width, ctx.measureText(b).width) : ctx.measureText(`${a} ${b}`).width; })) + 14;
+  const der = Math.round(anchoRot), tope = Math.max(...filas.flatMap((f) => [f.v, f.q])) * 1.02, trazo = Math.max(1, ancho - izq - der);
+  el.style.height = `${Math.max(angosto ? 48 : 40, 0) * filas.length + 16}px`;
+  g.resize();
+  g.setOption({
+    textStyle: { fontFamily: t.fuente }, animationDurationUpdate: 400,
+    tooltip: { ...Obs.tooltipBase(), trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(4,35,85,.05)" } },
+      formatter: (ps) => { const f = filas[ps[0].dataIndex]; return `<strong>${Obs.escapar(f.e)}</strong><br>${lug}: <strong>${N(f.v, 1)} %</strong><br>Perú: ${N(f.q, 1)} %`; } },
+    grid: { left: izq, right: der, top: 4, bottom: 4 },
+    xAxis: { type: "value", min: 0, max: tope, show: false },
+    yAxis: { type: "category", data: filas.map((f) => f.e), inverse: true, axisTick: { show: false }, axisLine: { lineStyle: { color: t.linea } },
+      axisLabel: { fontFamily: t.fuente, fontSize: 14, color: t.texto, width: izq - 10, overflow: "break", lineHeight: 18, interval: 0 } },
+    series: [
+      { type: "bar", barMaxWidth: 18, barCategoryGap: "36%",
+        data: filas.map((f) => ({ value: f.v, itemStyle: { color: f.color, borderRadius: [0, 2, 2, 0] },
+          // el rótulo va después de lo que llegue más lejos, la barra o la marca
+          label: { offset: [Math.max(0, ((f.q - f.v) / tope) * trazo) + 4, 0] } })),
+        label: { show: true, position: "right", distance: 6, align: "left", fontFamily: t.fuente, fontSize: 14, color: t.texto,
+          formatter: (q) => { const [a, b] = txt(filas[q.dataIndex]); return `{b|${a}}${angosto ? "\n" : " "}{n|${b}}`; },
+          rich: { b: { fontWeight: 700, fontSize: 14, color: t.texto, fontFamily: t.fuente, lineHeight: 18 }, n: { fontWeight: 400, fontSize: 14, color: t.texto, fontFamily: t.fuente, lineHeight: 18 } } } },
+      { type: "scatter", symbol: "rect", symbolSize: [3, 22], z: 5, silent: true, itemStyle: { color: t.navy }, data: filas.map((f) => f.q) },
+    ],
+  }, true);
+  el.setAttribute("aria-label", `${c.grupo}, ${lug} frente al Perú: porcentaje de ${unid} en cada etapa, con una marca en el porcentaje del Perú. ` + filas.map((f) => `${f.e}: ${N(f.v, 1)} %, Perú ${N(f.q, 1)} %`).join(". "));
+}
+// Segundo gráfico, nacional: muertes confirmadas por cada mil casos de cada etapa
+function muertesPorMil(p, c, casosE, muertesE) {
+  $(`#s-${p}-edad-2`).textContent = "Muertes confirmadas por cada mil casos";
+  $(`#ley-${p}-edad-2`).innerHTML = `<span>Muertes confirmadas divididas entre los casos de cada etapa, por mil.</span>`;
+  const el = $(`#g-${p}-edad-2`);
+  Obs.barras(el.id, c.etapas.map((e, i) => ({ clave: e, etiqueta: e, valor: casosE[i] ? Math.max((muertesE[i] / casosE[i]) * 1e3, 1e-6) : null, color: c.colores[i] })),
+    { ordenar: false, nombre: "Por cada mil casos", formato: (v) => N(v < 0.05 ? 0 : v, 1), detalle: (d) => { const i = c.etapas.indexOf(d.clave); return `${N(muertesE[i])} muertes confirmadas, ${N(casosE[i])} casos`; }, alto: 230 });
+  el.setAttribute("aria-label", "Muertes confirmadas por cada mil casos, en cada etapa de vida");
+}
+
+function etapasDengue(r) {
+  const q = D.dengue, er = q.edades_region, regional = !esNac(r), nombres = q.edades.map((x) => x[0]);
+  const peru = regional ? nombres.map((_, i) => sumaCol(er.regiones, i)) : q.edades.map((x) => x[1]), reg = regional ? er.regiones[r] : peru, muertes = q.edades.map((x) => x[2]);
+  const lug = NOMBRE.get(r), total = suma(reg), vacio = regional && !total;
+  const c = { titulo: "Casos y muertes confirmadas por etapa de vida", grupo: "Cada etapa", etapas: nombres, colores: tonosEdad("dengue", 5), color: COLOR.dengue, unidad: "casos", vacio, pocos: regional && total > 0 && total < POCOS,
+    filas: regional ? [{ nombre: `Casos en ${lug}`, v: reg }, { nombre: "Casos en el Perú", v: peru }, { nombre: "Muertes en el Perú", v: muertes }] : [{ nombre: "Casos", v: peru }, { nombre: "Muertes confirmadas", v: muertes }],
+    subP: `Acumulado de 2026${regional ? `, casos a la semana ${er.semana}` : ""}. Cada fila suma 100 %.`, subC: "Acumulado de 2026. Cada gráfico tiene su propia escala.",
+    nota: regional ? "Por edad, el Minsa publica las muertes confirmadas solo para todo el país." : "" };
+  c.lectura = vacio ? `${lug} no tiene casos a la semana ${er.semana}.`
+    : !regional ? lecNacional(peru, muertes, "muertes confirmadas")
+    : c.pocos ? `${lug} tiene solo ${casos(total, "caso", "casos")} a la semana ${er.semana}: son pocos para comparar porcentajes, por eso se muestran las cantidades.`
+    : lecRegion(reg, peru, lug, "los casos");
+  c.segundo = !regional ? () => muertesPorMil("dengue", c, peru, muertes) : () => frenteAlPeru("dengue", c, reg, peru, lug, COLOR.dengue, "los casos");
+  c.cantidad = [{ sufijo: "", sub: regional ? `Casos en ${lug}, a la semana ${er.semana}` : "Casos en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: reg[i] })), nombre: "Casos" },
+    { sufijo: "-m", sub: "Muertes confirmadas en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: muertes[i] })), nombre: "Muertes confirmadas" }];
+  return c;
+}
+
+function etapasLepto(r) {
+  const ed = D.lepto.edades, nombres = ed.etapas.map((x) => x[0]), casosE = ed.etapas.map((x) => x[1]), muertes = ed.etapas.map((x) => x[2]), regional = !esNac(r);
+  const c = { titulo: "Casos y muertes confirmadas por etapa de vida", grupo: "Cada etapa", etapas: nombres, colores: tonosEdad("lepto", 5), color: COLOR.lepto, unidad: "casos", vacio: false, pocos: false,
+    filas: [{ nombre: regional ? "Casos en el Perú" : "Casos", v: casosE }, { nombre: regional ? "Muertes en el Perú" : "Muertes confirmadas", v: muertes }],
+    subP: `Perú, acumulado de 2026 a la semana ${ed.semana}. Cada fila suma 100 %.`, subC: `Perú, acumulado de 2026 a la semana ${ed.semana}. Cada gráfico tiene su propia escala.`,
+    nota: regional ? `Por etapa de vida, el Minsa no publica la leptospirosis por región. Se muestran los datos de todo el Perú, no los de ${lugar(r)}.` : "Casos confirmados y probables; muertes solo confirmadas." };
+  c.lectura = (regional ? `Por región no hay datos por etapa de vida; esto es el Perú. ` : "") + (lecNacional(casosE, muertes, "muertes confirmadas") || "Aún no hay muertes confirmadas por etapa de vida.");
+  c.segundo = () => muertesPorMil("lepto", c, casosE, muertes);
+  c.cantidad = [{ sufijo: "", sub: "Casos en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: casosE[i] })), nombre: "Casos" },
+    { sufijo: "-m", sub: "Muertes confirmadas en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: muertes[i] })), nombre: "Muertes confirmadas" }];
+  return c;
+}
+
+function etapasEda(r) {
+  const ed = D.eda.edades, regional = !esNac(r), nombres = ed.grupos, peru = nombres.map((_, i) => sumaCol(ed.regiones, i)), reg = regional ? ed.regiones[r] : peru;
+  const lug = NOMBRE.get(r), frases = ["los menores de 5 años", "las personas de 5 años a más"];
+  const c = { titulo: "Episodios de diarrea por edad", grupo: "Cada grupo", etapas: nombres, colores: tonosEdad("eda", 2), color: COLOR.eda, unidad: "episodios", vacio: !suma(reg), pocos: regional && suma(reg) > 0 && suma(reg) < POCOS,
+    filas: regional ? [{ nombre: `Episodios en ${lug}`, v: reg }, { nombre: "Episodios en el Perú", v: peru }] : [{ nombre: "Episodios", v: peru }],
+    subP: `Episodios acumulados de 2026 a la semana ${ed.semana}. Cada fila suma 100 %.`, subC: `Episodios acumulados de 2026 a la semana ${ed.semana}.`, nota: "Una persona puede tener más de un episodio." };
+  c.lectura = c.vacio ? `${lug} no tiene episodios a la semana ${ed.semana}.`
+    : c.pocos ? `${lug} tiene solo ${casos(suma(reg), "episodio", "episodios")}: son pocos para comparar porcentajes, por eso se muestran las cantidades.`
+    : !regional ? `${mayus(frases[0])} son el <strong>${N(pct(peru[0], suma(peru)), 1)} %</strong> de los episodios de diarrea.` : lecRegion(reg, peru, lug, "los episodios", frases);
+  c.segundo = regional ? () => frenteAlPeru("eda", c, reg, peru, lug, COLOR.eda, "los episodios") : null;
+  c.cantidad = [{ sufijo: "", sub: regional ? `Episodios en ${lug}` : "Episodios en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: reg[i] })), nombre: "Episodios" },
+    { sufijo: "-m", sub: "", items: null }];
+  return c;
+}
+
+// Estructura común de las tres tarjetas (se arma una vez)
+function armarTarjetaEdad(p, titulo) {
+  $(`#t-edad-${p}`).innerHTML = `<header><h3>${titulo}</h3><p id="sub-${p}-edad"></p></header>
+    <div class="edad-cols">
+      <div class="edad-izq">
+        <p class="lectura" id="lec-${p}-edad" aria-live="polite"></p>
+        <div class="controles"><div class="filtro-local"><span id="lbl-edad-${p}">Mostrar</span><div class="segmentado claro c-edad" role="group" aria-labelledby="lbl-edad-${p}" id="c-edad-${p}"><button type="button" data-edad="porcentaje" aria-pressed="true" aria-label="Mostrar el porcentaje de cada etapa">Porcentaje</button><button type="button" data-edad="cantidad" aria-pressed="false" aria-label="Mostrar la cantidad en cada etapa">Cantidad</button></div></div></div>
+        <div id="b-pct-${p}"><p class="leyenda leyenda-edad" id="ley-${p}-edad"></p><div id="g-${p}-edad-p" class="grafico"></div></div>
+        <div id="b-can-${p}" class="can" hidden><div><p class="sub-grafico" id="s-${p}-edad"></p><div id="g-${p}-edad" class="grafico"></div></div><div><p class="sub-grafico" id="s-${p}-edad-m"></p><div id="g-${p}-edad-m" class="grafico"></div></div></div>
+      </div>
+      <div class="edad-der" id="b-2-${p}" hidden><p class="sub-grafico" id="s-${p}-edad-2"></p><p class="leyenda leyenda-edad" id="ley-${p}-edad-2"></p><div id="g-${p}-edad-2" class="grafico"></div></div>
+    </div>
+    <p class="pista" id="p-${p}-edad"></p>`;
 }
 
 /* Tabla de distritos: pasar el mouse o hacer clic en una fila ubica el distrito en el mapa */
@@ -481,10 +828,8 @@ function tabLepto() {
       : [["Parte de los casos del país", P(l.total / q.nac.casos), `${N(l.total)} de ${N(q.nac.casos)} casos de 2026`]]),
     ["Casos por 100 mil habitantes", N(l.tasa, 1), esNac(r) ? `A la semana ${q.semana}` : `Perú: ${N(q.nac.incidencia, 1)}`],
   ]);
-  $("#p-lepto-semana").textContent = esNac(r) ? "Confirmados y probables. La última semana, punteada, todavía puede subir por notificaciones atrasadas." : `Por región solo hay datos semanales desde la semana ${q.desde} de 2026. La última, punteada, todavía puede subir.`;
-  if (esNac(r)) semanas("g-lepto-semana", [{ nombre: "2026", valores: q.nacional[2026], color: COLOR.lepto, fuerte: true, pos: "left" },
-    ...[[2023, "bottom"], [2024, "bottom"], [2025, "top"]].map(([a, pos]) => ({ nombre: String(a), valores: q.nacional[a], color: { 2023: ANIO[2023], 2024: ANIO[2017], 2025: ANIO[2025] }[a], pos }))], { parcial: true, rotular: true });
-  else semanas("g-lepto-semana", [{ nombre: "2026", valores: q.semanal[r], color: COLOR.lepto, fuerte: true }], { desde: q.desde, parcial: true });
+  curva("lepto");
+  etapas("lepto", etapasLepto(r));
   pintarMapa("mapa-lepto", "ley-lepto", (x) => lepto(x).tasa, (v) => N(v, 1), ESCALA.lepto);
   ranking("rk-lepto", (x) => lepto(x).tasa, (v) => N(v, 1), "Casos de leptospirosis por 100 mil habitantes", COLOR.lepto);
   const diez = top.slice(0, 10);
@@ -505,9 +850,8 @@ function tabEda() {
     ...(esNac(r) ? [["Hospitalizaciones", N(n.hosp), `${N(n.hosp_previo)} en 2025, a la misma semana`]] : [["Puesto entre las regiones", `${puesto} de ${REG.length}`, "En episodios por mil habitantes, de mayor a menor"]]),
     ["Episodios por mil habitantes", N(porMil(r), 1), esNac(r) ? `A la semana ${q.semana}` : `Perú: ${N(porMil(NACIONAL), 1)}`],
   ]);
-  semanas("g-eda-semana", [{ nombre: "2026", valores: e.s, color: COLOR.eda, fuerte: true, pos: "left" },
-    ...(esNac(r) ? [[2023, "right", ANIO[2023]], [2024, "top", ANIO[2024]]].map(([a, pos, color]) => ({ nombre: String(a), valores: q.nacional[a], color, pos })) : []),
-    { nombre: "2025", valores: e.p, color: ANIO[2025], pos: "bottom" }], { cero: false, rotular: true });
+  curva("eda");
+  etapas("eda", etapasEda(r));
   // Barras a ambos lados del cero: aumentos en verde del tema, bajas en gris azulado
   const el = $("#g-eda-cambio"); el.style.height = `${c.length * 25 + 20}px`;
   const g = Obs.grafico("g-eda-cambio"), txt = { fontFamily: t.fuente, fontSize: 14, color: t.texto }; g.resize();
@@ -515,7 +859,9 @@ function tabEda() {
   g.setOption({
     textStyle: { fontFamily: t.fuente },
     tooltip: { ...Obs.tooltipBase(), trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(4,35,85,.05)" } }, formatter: (p) => { const x = eda(c[p[0].dataIndex].r); return `<strong>${p[0].name}</strong>: ${signo(p[0].value)}<br>2026: ${N(x.total)}<br>2025: ${N(x.previo)}`; } },
-    grid: { left: 126, right: 70, top: 4, bottom: 4 }, xAxis: { type: "value", show: false, min: (v) => Math.min(v.min * 1.2, -v.max * 0.2) },
+    grid: { left: 126, right: 70, top: 4, bottom: 4 }, xAxis: { type: "value", show: false, max: "dataMax",
+      // deja 62 px a la izquierda de la barra más negativa, para que su número no tape el nombre
+      min: (v) => { const f = Math.min(0.6, 62 / Math.max(1, el.clientWidth - 196)); return (Math.min(v.min, 0) - f * v.max) / (1 - f); } },
     yAxis: { type: "category", inverse: true, data: c.map((x) => NOMBRE.get(x.r)), axisTick: { show: false }, axisLine: { show: false, onZero: false }, axisLabel: { ...txt, interval: 0 } },
     series: [{ type: "bar", barMaxWidth: 14, cursor: "pointer", data: c.map((x) => ({ value: x.v, itemStyle: { color: ((c) => (esNac(r) || x.r === r ? c : claro(c)))(x.v > 0 ? COLOR.eda : ANIO[2025]) }, label: { show: true, position: x.v >= 0 ? "right" : "left", formatter: (p) => signo(p.value), ...txt, fontWeight: 700 } })) }],
   }, true);
@@ -558,8 +904,8 @@ function tabFuentes() {
     ["Vigilancia del dengue 2000-2025", "https://www.datosabiertos.gob.pe/", "Casos de años anteriores, por semana y distrito", "2025", "Anual", "Archivo descargado"],
     ["Sala de metaxénicas", `${C}shiny_metaxenicas_web/`, "Casos de dengue por etapa de vida en cada región", `semana ${D.dengue.edades_region.semana}`, "Semanal", "Descarga automática"],
     ["Sala semanal de leptospirosis", `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE${D.lepto.semana}/leptospirosis.pdf`, "Leptospirosis: casos", `semana ${D.lepto.semana}`, "Semanal", "Lectura del PDF"],
-    ["Sala de zoonosis", `${C}shiny_zoonosis_web/`, "Muertes por leptospirosis confirmadas", `semana ${D.lepto.muertes.semana}`, "Semanal", "Lectura en pantalla"],
-    ["Sala de EDA", `${C}shiny_eda_web/`, "Episodios de diarrea y hospitalizaciones", `semana ${D.eda.semana}`, "Semanal", "Descarga automática"],
+    ["Sala de zoonosis", `${C}shiny_zoonosis_web/`, "Muertes por leptospirosis confirmadas; casos y muertes confirmadas por etapa de vida", `semana ${D.lepto.muertes.semana}`, "Semanal", "Lectura en pantalla"],
+    ["Sala de EDA", `${C}shiny_eda_web/`, "Episodios de diarrea por semana desde 2021, por región y por edad; hospitalizaciones", `semana ${D.eda.semana}`, "Semanal", "Descarga automática"],
     ["Camas ocupadas por dengue", "https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjR9", "Camas con pacientes de dengue, por tipo y región", fecha(D.camas.corte), "Diaria", "Lectura en pantalla"],
     ["Disponibilidad de camas", `${R}?op=3&niv=3&tbl=1`, "Camas totales y libres, vista «Lluvias»", fecha(D.camas.corte_libres), "Diaria", "Lectura en pantalla"],
     ["Egresos hospitalarios", `${R}?op=3&niv=3&tbl=4`, "Altas por diagnóstico", fecha(D.egresos.corte), "Mensual", "Lectura en pantalla"],
@@ -589,6 +935,7 @@ function cambiar(parche, conservar = false) {
 // Elegir la misma región otra vez vuelve al total nacional
 function elegir(r) { cambiar({ region: r === estado.region ? NACIONAL : r }); }
 
+const escribirURL = () => Obs.escribirURL({ modulo: estado.modulo === "panorama" ? "" : estado.modulo, region: esNac(estado.region) ? "" : estado.region, ind: estado.ind === "dengue" ? "" : estado.ind, orden: estado.dir && estado.dir !== dirInicial(estado.ind) ? estado.dir : "", cama: estado.cama === "hosp" ? "" : estado.cama, curva: estado.curva === "comparar" ? "" : estado.curva, edad: estado.edad === "porcentaje" ? "" : estado.edad });
 let previa = null;
 function render() {
   $("#f-region").value = estado.region;
@@ -603,7 +950,7 @@ function render() {
   if (previa !== estado.modulo) { sec.classList.remove("entra"); void sec.offsetWidth; sec.classList.add("entra"); }
   previa = estado.modulo;
   VISTAS[estado.modulo]();
-  Obs.escribirURL({ modulo: estado.modulo === "panorama" ? "" : estado.modulo, region: esNac(estado.region) ? "" : estado.region, ind: estado.ind === "dengue" ? "" : estado.ind, orden: estado.dir && estado.dir !== dirInicial(estado.ind) ? estado.dir : "", cama: estado.cama === "hosp" ? "" : estado.cama });
+  escribirURL();
 }
 
 Obs.iniciar("fenomeno-el-nino", async () => {
@@ -619,6 +966,8 @@ Obs.iniciar("fenomeno-el-nino", async () => {
   if (p.get("ind") === "region" || IND.some((i) => i.id === p.get("ind"))) estado.ind = p.get("ind");
   if (["asc", "desc"].includes(p.get("orden"))) estado.dir = p.get("orden");
   if (p.get("cama") === "uci") estado.cama = "uci";
+  if (["corrido", "acumulada"].includes(p.get("curva"))) estado.curva = p.get("curva");
+  if (p.get("edad") === "cantidad") estado.edad = "cantidad";
   // Filtro de región: «Todo el Perú» primero y un botón para volver
   const orden = [...D.regiones].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   $("#f-region").innerHTML = `<option value="${NACIONAL}">Todo el Perú</option>` + orden.map((r) => `<option value="${Obs.escapar(r.region)}">${Obs.escapar(r.nombre)}</option>`).join("");
@@ -642,6 +991,11 @@ Obs.iniciar("fenomeno-el-nino", async () => {
     const tr = e.target.closest("tr[data-region]");
     if (tr) elegir(tr.dataset.region);
   };
+  armarTarjetaEdad("dengue", "Casos y muertes confirmadas por etapa de vida");
+  armarTarjetaEdad("lepto", "Casos y muertes confirmadas por etapa de vida");
+  armarTarjetaEdad("eda", "Episodios de diarrea por edad");
+  document.querySelectorAll(".c-curva").forEach((g) => { g.onclick = (e) => { const b = e.target.closest("[data-curva]"); if (b) { estado.curva = b.dataset.curva; curva(estado.modulo); escribirURL(); } }; });
+  document.querySelectorAll(".c-edad").forEach((g) => { g.onclick = (e) => { const b = e.target.closest("[data-edad]"); if (b && !b.disabled) cambiar({ edad: b.dataset.edad }); }; });
   $("#c-cama").onclick = (e) => { if (e.target.dataset.cama) cambiar({ cama: e.target.dataset.cama }); };
   // Tabla de distritos: el mouse o el foco ubican el distrito en el mapa; el clic lo fija
   const td = $("#t-distritos");

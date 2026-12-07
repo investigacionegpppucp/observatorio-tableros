@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=6ae4a3f">
-  <link rel="stylesheet" href="../../comun/tema.css?v=6ae4a3f">
-  <link rel="stylesheet" href="../../comun/estilos.css?v=6ae4a3f">
-  <link rel="stylesheet" href="mapa-distritos.css?v=6ae4a3f">
-  <link rel="stylesheet" href="estilos.css?v=6ae4a3f">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=c946c89">
+  <link rel="stylesheet" href="../../comun/tema.css?v=c946c89">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=c946c89">
+  <link rel="stylesheet" href="mapa-distritos.css?v=c946c89">
+  <link rel="stylesheet" href="estilos.css?v=c946c89">
 </head>
 <body>
   <header class="cabecera">
@@ -92,23 +92,17 @@
         <p class="pista">Límites distritales: INEI 2025.</p>
       </article>
       <article class="tarjeta">
-        <header><h3>Casos de dengue por semana</h3><p>2026 frente a 2017 (Niño costero) y los tres últimos años. Semanas epidemiológicas.</p></header>
+        <header><h3 id="t-curva-dengue">Casos de dengue por semana</h3><p id="sub-curva-dengue"></p></header>
+        <div class="controles"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de casos de dengue por semana" id="c-curva-dengue"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, casos de dengue por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2021, una barra por semana">De corrido desde 2021</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de dengue por 100 mil habitantes">Tasa acumulada</button></div></div>
         <div id="g-dengue-semana" class="grafico alto"></div>
-        <p class="aviso" id="a-dengue"></p>
+        <p class="aviso" id="a-dengue" hidden></p>
       </article>
       <div class="grilla grilla-estira">
         <article class="tarjeta">
           <header><h3>Muertes confirmadas por región</h3><p>Solo las confirmadas, acumuladas en 2026.</p></header>
           <div id="g-dengue-muertes" class="grafico"></div>
         </article>
-        <article class="tarjeta">
-          <header><h3>Casos y muertes confirmadas por etapa de vida</h3><p>Acumulado de 2026. Cada gráfico tiene su propia escala.</p></header>
-          <p class="sub-grafico" id="s-dengue-edad"></p>
-          <div id="g-dengue-edad" class="grafico"></div>
-          <p class="sub-grafico" id="s-dengue-edad-m"></p>
-          <div id="g-dengue-edad-m" class="grafico"></div>
-          <p class="pista" id="p-dengue-edad"></p>
-        </article>
+        <article class="tarjeta" id="t-edad-dengue"></article>
       </div>
       <article class="tarjeta">
         <header><h3>Casos por año desde 2000</h3><p id="p-dengue-anual"></p></header>
@@ -120,9 +114,12 @@
       <p class="resumen" id="r-lepto" aria-live="polite"></p>
       <div class="kpis kpis-4" id="k-lepto"></div>
       <article class="tarjeta">
-        <header><h3>Casos de leptospirosis por semana</h3><p id="p-lepto-semana"></p></header>
-        <div id="g-lepto-semana" class="grafico"></div>
+        <header><h3 id="t-curva-lepto">Casos de leptospirosis por semana</h3><p id="sub-curva-lepto"></p></header>
+        <div class="controles" id="ctl-curva-lepto"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de casos de leptospirosis por semana" id="c-curva-lepto"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, casos de leptospirosis por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2022, una barra por semana">De corrido desde 2022</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de leptospirosis por 100 mil habitantes">Tasa acumulada</button></div></div>
+        <div id="g-lepto-semana" class="grafico alto"></div>
+        <p class="aviso" id="a-lepto" hidden></p>
       </article>
+      <article class="tarjeta ancha" id="t-edad-lepto"></article>
       <article class="tarjeta">
         <header><h3>Casos por cada 100 mil habitantes</h3><p>Acumulado de 2026, confirmados y probables.</p></header>
         <div class="mapa-y-tabla"><div><div id="mapa-lepto"></div><div id="ley-lepto"></div></div><div id="rk-lepto"></div></div>
@@ -137,9 +134,12 @@
       <p class="resumen" id="r-eda" aria-live="polite"></p>
       <div class="kpis kpis-4" id="k-eda"></div>
       <article class="tarjeta">
-        <header><h3>Episodios de diarrea por semana</h3><p>Enfermedad diarreica aguda (EDA). Una persona puede tener más de un episodio. El eje no empieza en cero.</p></header>
-        <div id="g-eda-semana" class="grafico"></div>
+        <header><h3 id="t-curva-eda">Episodios de diarrea por semana</h3><p id="sub-curva-eda"></p></header>
+        <div class="controles"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de episodios de diarrea por semana" id="c-curva-eda"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, episodios de diarrea por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2021, una barra por semana">De corrido desde 2021</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de episodios de diarrea por mil habitantes">Tasa acumulada</button></div></div>
+        <div id="g-eda-semana" class="grafico alto"></div>
+        <p class="aviso" id="a-eda" hidden></p>
       </article>
+      <article class="tarjeta ancha" id="t-edad-eda"></article>
       <article class="tarjeta">
         <header><h3>Cambio frente a 2025</h3><p>Episodios acumulados a la misma semana.</p></header>
         <div id="g-eda-cambio" class="grafico"></div>
@@ -199,14 +199,14 @@
     <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
   </footer>
 
-  <script src="../../comun/lib/echarts-5.6.0.min.js?v=6ae4a3f"></script>
-  <script src="../../comun/lib/leaflet-1.9.4.js?v=6ae4a3f"></script>
-  <script src="../../comun/config.js?v=6ae4a3f"></script>
-  <script src="../../comun/base.js?v=6ae4a3f"></script>
-  <script src="../../comun/graficos.js?v=6ae4a3f"></script>
-  <script src="../../comun/mapa.js?v=6ae4a3f"></script>
-  <script src="../../comun/filtros.js?v=6ae4a3f"></script>
-  <script src="mapa-distritos.js?v=6ae4a3f"></script>
-  <script src="tablero.js?v=6ae4a3f"></script>
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=c946c89"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=c946c89"></script>
+  <script src="../../comun/config.js?v=c946c89"></script>
+  <script src="../../comun/base.js?v=c946c89"></script>
+  <script src="../../comun/graficos.js?v=c946c89"></script>
+  <script src="../../comun/mapa.js?v=c946c89"></script>
+  <script src="../../comun/filtros.js?v=c946c89"></script>
+  <script src="mapa-distritos.js?v=c946c89"></script>
+  <script src="tablero.js?v=c946c89"></script>
 </body>
 </html>
