@@ -8,10 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=c6bb774">
-  <link rel="stylesheet" href="../../comun/tema.css?v=c6bb774">
-  <link rel="stylesheet" href="../../comun/estilos.css?v=c6bb774">
-  <link rel="stylesheet" href="estilos.css?v=c6bb774">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=6ae4a3f">
+  <link rel="stylesheet" href="../../comun/tema.css?v=6ae4a3f">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=6ae4a3f">
+  <link rel="stylesheet" href="mapa-distritos.css?v=6ae4a3f">
+  <link rel="stylesheet" href="estilos.css?v=6ae4a3f">
 </head>
 <body>
   <header class="cabecera">
@@ -23,7 +24,13 @@
     </div>
   </header>
 
-  <section class="filtros" id="filtros" aria-label="Filtros"></section>
+  <section class="filtros" id="filtros" aria-label="Filtros">
+    <div class="filtro">
+      <label for="f-region">Región</label>
+      <select id="f-region"></select>
+    </div>
+    <button type="button" class="boton-filtro" id="b-todo" hidden>Ver todo el Perú</button>
+  </section>
 
   <nav class="modulos" role="tablist" aria-label="Módulos">
     <button role="tab" id="tab-panorama" aria-controls="m-panorama" data-modulo="panorama">Panorama</button>
@@ -36,15 +43,42 @@
 
   <main>
     <section class="modulo" id="m-panorama" role="tabpanel" aria-labelledby="tab-panorama">
-      <p class="resumen" id="r-panorama" aria-live="polite">Cargando datos…</p>
-      <div class="kpis" id="k-panorama"></div>
-      <article class="tarjeta">
-        <header><h3>Dónde se juntan los problemas</h3><p>Elige un indicador en el encabezado de la tabla para verlo en el mapa y ordenar las regiones. Más oscuro es una situación más grave.</p></header>
-        <div class="mapa-y-matriz">
-          <div><p class="titulo-mapa" id="t-panorama"></p><div id="mapa-panorama"></div><div id="ley-panorama"></div></div>
-          <div class="matriz-caja" id="matriz" tabindex="0" role="region" aria-label="Indicadores por región"></div>
+      <article class="ola" id="ola" aria-labelledby="ola-titular">
+        <header class="ola-cab">
+          <p class="ola-sobre">Dengue 2026, semana a semana</p>
+          <h2 id="ola-titular" aria-live="polite"></h2>
+          <p class="ola-apoyo" id="ola-apoyo"></p>
+        </header>
+        <p class="ola-lec" id="ola-lec">
+          <span class="ola-dato"><span class="ola-etq">Semana epidemiológica</span><strong id="ola-sem"></strong></span>
+          <span class="ola-dato"><span class="ola-etq">Casos en esa semana</span><strong id="ola-casos"></strong></span>
+        </p>
+        <div class="ola-mapa">
+          <p class="titulo-mapa">Casos semanales por 100 mil habitantes</p>
+          <div id="mapa-ola"></div>
+          <div id="ley-ola"></div>
+          <p class="pista">La escala es logarítmica y es la misma en todas las semanas. Haz clic en una región para ver solo la suya.</p>
         </div>
-        <p class="pista">Que los casos suban junto con las lluvias no prueba que El Niño sea la causa. «4 semanas» son las últimas cuatro completas de cada fuente. Haz clic en una región para ver su detalle.</p>
+        <div class="ola-area"><div id="g-ola" class="grafico"></div></div>
+        <div class="ola-ctl">
+          <button type="button" class="boton-ola" id="ola-play" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M5 3.5v13l11-6.5z"/><path class="i-pausa" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg>
+            <span id="ola-play-t">Reproducir</span>
+          </button>
+          <div class="ola-barra">
+            <label class="sr" for="ola-rango">Semana epidemiológica</label>
+            <input type="range" id="ola-rango" min="1" max="47" step="1" value="47">
+            <span class="ola-lim"><span>Semana 1</span><span id="ola-lim-fin">Semana 47</span></span>
+          </div>
+        </div>
+      </article>
+
+      <div class="fichas" id="fichas"></div>
+
+      <article class="tarjeta">
+        <header><h3>Dónde se juntan los problemas</h3><p>Haz clic en una columna para ordenar las regiones y otra vez para invertir el orden. Cuanto más intenso el color de la celda, más grave es la situación en esa columna. Haz clic en una región para ver su detalle.</p></header>
+        <div class="matriz-caja" id="matriz" tabindex="0" role="region" aria-label="Indicadores por región"></div>
+        <p class="pista">Que los casos suban junto con las lluvias no prueba que El Niño sea la causa. «4 semanas» son las últimas cuatro completas de cada fuente. Las muertes por dengue son solo las confirmadas.</p>
       </article>
     </section>
 
@@ -52,28 +86,33 @@
       <p class="resumen" id="r-dengue" aria-live="polite"></p>
       <div class="kpis kpis-4" id="k-dengue"></div>
       <article class="tarjeta">
+        <header><h3>Casos de dengue por distrito</h3><p id="p-dist-sub">Cada círculo es un distrito; su tamaño es el número de casos acumulados en 2026. Pasa el mouse por una fila para ubicarlo.</p></header>
+        <div class="dist-grid"><div id="mapa-distritos" class="dist-mapa"></div><div class="tabla-caja" id="t-distritos" tabindex="0" role="region" aria-label="Distritos con casos de dengue"></div></div>
+        <p class="pista" id="p-distritos"></p>
+        <p class="pista">Límites distritales: INEI 2025.</p>
+      </article>
+      <article class="tarjeta">
         <header><h3>Casos de dengue por semana</h3><p>2026 frente a 2017 (Niño costero) y los tres últimos años. Semanas epidemiológicas.</p></header>
         <div id="g-dengue-semana" class="grafico alto"></div>
         <p class="aviso" id="a-dengue"></p>
       </article>
-      <div class="grilla">
+      <div class="grilla grilla-estira">
         <article class="tarjeta">
-          <header><h3>Muertes por semana en 2026</h3><p>Incluye las que siguen en investigación. La última semana está incompleta.</p></header>
-          <div id="g-dengue-muertes" class="grafico bajo"></div>
+          <header><h3>Muertes confirmadas por región</h3><p>Solo las confirmadas, acumuladas en 2026.</p></header>
+          <div id="g-dengue-muertes" class="grafico"></div>
         </article>
         <article class="tarjeta">
-          <header><h3>Casos por año desde 2000</h3><p id="p-dengue-anual"></p></header>
-          <div id="g-dengue-anual" class="grafico bajo"></div>
+          <header><h3>Casos y muertes confirmadas por etapa de vida</h3><p>Acumulado de 2026. Cada gráfico tiene su propia escala.</p></header>
+          <p class="sub-grafico" id="s-dengue-edad"></p>
+          <div id="g-dengue-edad" class="grafico"></div>
+          <p class="sub-grafico" id="s-dengue-edad-m"></p>
+          <div id="g-dengue-edad-m" class="grafico"></div>
+          <p class="pista" id="p-dengue-edad"></p>
         </article>
       </div>
       <article class="tarjeta">
-        <header><h3>Distritos con casos en 2026</h3><p>El tamaño del círculo es el número de casos acumulados.</p></header>
-        <div class="mapa-y-tabla"><div id="mapa-distritos"></div><div class="tabla-caja" id="t-distritos" tabindex="0" role="region" aria-label="Distritos con más casos"></div></div>
-        <p class="pista" id="p-distritos"></p>
-      </article>
-      <article class="tarjeta">
-        <header><h3>Casos por etapa de vida</h3><p>Dato nacional, 2026.</p></header>
-        <div id="g-dengue-edad" class="grafico"></div>
+        <header><h3>Casos por año desde 2000</h3><p id="p-dengue-anual"></p></header>
+        <div id="g-dengue-anual" class="grafico bajo"></div>
       </article>
     </section>
 
@@ -88,16 +127,10 @@
         <header><h3>Casos por cada 100 mil habitantes</h3><p>Acumulado de 2026, confirmados y probables.</p></header>
         <div class="mapa-y-tabla"><div><div id="mapa-lepto"></div><div id="ley-lepto"></div></div><div id="rk-lepto"></div></div>
       </article>
-      <div class="grilla">
-        <article class="tarjeta">
-          <header><h3>Casos frente a 2025</h3><p>Barra: 2026. Línea vertical: 2025, a la misma semana. Diez regiones con más casos.</p></header>
-          <div id="g-lepto-comp" class="grafico"></div>
-        </article>
-        <article class="tarjeta">
-          <header><h3>Muertes por región</h3><p>Acumulado de 2026. Regiones con tres o más muertes y la región elegida.</p></header>
-          <div id="g-lepto-muertes" class="grafico"></div>
-        </article>
-      </div>
+      <article class="tarjeta">
+        <header><h3>Casos frente a 2025</h3><p>Barra: 2026. Línea vertical: 2025, a la misma semana. Diez regiones con más casos.</p></header>
+        <div id="g-lepto-comp" class="grafico"></div>
+      </article>
     </section>
 
     <section class="modulo" id="m-eda" role="tabpanel" aria-labelledby="tab-eda" hidden>
@@ -160,18 +193,20 @@
 
   <footer class="pie">
     <p><strong>Fuentes:</strong> Ministerio de Salud: Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (salas de dengue, zoonosis y EDA, y datos abiertos de vigilancia 2000-2025) y REUNIS (camas, egresos y vacunación). Cálculos del Observatorio.</p>
-    <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue incluyen las que están en investigación. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población implícita en las incidencias del CDC. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
+    <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue y por leptospirosis son solo las confirmadas; las de diarreas (EDA) no se muestran porque el Minsa las tiene en investigación. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población implícita en las incidencias del CDC. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
+    <p><strong>Mapas:</strong> límites regionales del Observatorio; límites distritales: INEI 2025.</p>
     <p>Dato más reciente: <span id="actualizado"></span>.</p>
     <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
   </footer>
 
-  <script src="../../comun/lib/echarts-5.6.0.min.js?v=c6bb774"></script>
-  <script src="../../comun/lib/leaflet-1.9.4.js?v=c6bb774"></script>
-  <script src="../../comun/config.js?v=c6bb774"></script>
-  <script src="../../comun/base.js?v=c6bb774"></script>
-  <script src="../../comun/graficos.js?v=c6bb774"></script>
-  <script src="../../comun/mapa.js?v=c6bb774"></script>
-  <script src="../../comun/filtros.js?v=c6bb774"></script>
-  <script src="tablero.js?v=c6bb774"></script>
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=6ae4a3f"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=6ae4a3f"></script>
+  <script src="../../comun/config.js?v=6ae4a3f"></script>
+  <script src="../../comun/base.js?v=6ae4a3f"></script>
+  <script src="../../comun/graficos.js?v=6ae4a3f"></script>
+  <script src="../../comun/mapa.js?v=6ae4a3f"></script>
+  <script src="../../comun/filtros.js?v=6ae4a3f"></script>
+  <script src="mapa-distritos.js?v=6ae4a3f"></script>
+  <script src="tablero.js?v=6ae4a3f"></script>
 </body>
 </html>

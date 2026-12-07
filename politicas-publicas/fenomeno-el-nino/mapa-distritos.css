@@ -1,0 +1,59 @@
+/* =========================================================
+   mapa-distritos.css — estilos de MapaDistritos (mapa-distritos.js)
+   Reutiliza .mapa-geo, .recuadro-lima y .tip-mapa de comun/estilos.css.
+   ========================================================= */
+.mapa-distritos { font-family: var(--fuente); }
+.mapa-distritos .md-marco { position: relative; }
+.mapa-distritos .md-lienzo.mapa-geo { height: 680px; }
+.mapa-distritos .md-lienzo .leaflet-control-zoom { margin: 12px 12px 0 0; }
+.mapa-distritos .md-lima { z-index: 500; }
+.mapa-distritos .md-lima[hidden], .mapa-distritos .md-volver[hidden] { display: none; }
+
+/* Con Lima elegida, el recuadro amplía la capital */
+.mapa-distritos .md-lima.md-lima-grande { width: 42%; max-width: 300px; }
+.mapa-distritos .md-lima.md-lima-grande .mapa-lima { height: 400px; }
+
+/* Botón para volver a todo el Perú */
+.mapa-distritos .md-volver {
+  position: absolute; left: 12px; top: 12px; z-index: 600; min-height: 44px; padding: 8px 16px;
+  border: 0; border-radius: var(--radio); background: #fff; color: var(--navy);
+  font: 600 14px/1.2 var(--fuente); cursor: pointer; box-shadow: 0 2px 10px rgba(4, 35, 85, 0.22);
+}
+.mapa-distritos .md-volver:hover { box-shadow: 0 2px 14px rgba(4, 35, 85, 0.36); }
+.mapa-distritos .md-volver:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+
+/* Etiquetas de países y mar */
+.mapa-distritos .md-pais { font-size: 14px; font-weight: 600; color: #4f5a6b; white-space: nowrap; text-align: center; pointer-events: none; }
+.mapa-distritos .md-mar { font-size: 14px; font-style: italic; font-weight: 600; color: #3f5f8a; white-space: nowrap; text-align: center; pointer-events: none; }
+
+/* Rótulos de distritos y provincias (halo blanco) */
+.mapa-distritos .md-rotulo { background: none; border: 0; pointer-events: none; }
+.mapa-distritos .md-rotulo span {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font-size: 14px; line-height: 18px;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
+}
+.mapa-distritos .md-rotulo span[style] { transform: translate(-50%, 0); }
+.mapa-distritos .md-rot-dist span { font-weight: 700; color: var(--navy); }
+.mapa-distritos .md-rot-prov span { font-weight: 600; color: var(--texto-suave); }
+
+/* Globo del distrito enfocado */
+.leaflet-tooltip.md-globo { box-shadow: 0 0 0 2px var(--navy), 0 6px 18px rgba(4, 35, 85, 0.22); }
+
+/* Leyenda debajo del mapa */
+.mapa-distritos .md-leyenda { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 40px; margin-top: 12px; font-size: 14px; color: var(--texto-suave); }
+.mapa-distritos .md-tit { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--texto); }
+.mapa-distritos .md-refs { display: flex; align-items: flex-end; gap: 18px; }
+.mapa-distritos .md-ref { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mapa-distritos .md-ref b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mapa-distritos .md-ref svg { display: block; }
+.mapa-distritos .md-tonos { display: flex; flex-wrap: wrap; gap: 6px 16px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mapa-distritos .md-tono { display: inline-flex; align-items: center; }
+.mapa-distritos .md-tono i { width: 22px; height: 14px; margin-right: 6px; border-radius: 2px; box-shadow: inset 0 0 0 1px #aab6cf; }
+
+@media (max-width: 720px) {
+  .mapa-distritos .md-lienzo.mapa-geo { height: 500px; }
+  .mapa-distritos .md-lienzo .leaflet-control-zoom { margin: 8px 8px 0 0; }
+  .mapa-distritos .md-volver { left: 8px; top: 8px; }
+  .mapa-distritos .md-lima.md-lima-grande .mapa-lima { height: 190px; }
+}
+@media (prefers-reduced-motion: reduce) { .mapa-distritos * { transition: none !important; } }

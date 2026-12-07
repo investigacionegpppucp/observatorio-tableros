@@ -1,30 +1,187 @@
 /* Estilos propios del tablero del Fenómeno El Niño */
 .modulos button { min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mapa-y-matriz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 24px; margin-top: 14px; align-items: start; }
+.kpi-nota { display: block; margin-top: 6px; color: var(--texto); font-weight: 600; }
 .titulo-mapa { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--navy); }
+.sub-grafico { margin: 14px 0 0; font-size: 15px; font-weight: 700; color: var(--navy); }
 .matriz-caja { overflow-x: auto; margin-top: 4px; }
-.matriz { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
-.matriz thead th { padding: 0; vertical-align: bottom; font-weight: 600; }
-.matriz thead button { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 44px; padding: 6px; text-align: center; line-height: 1.25; cursor: pointer; color: var(--texto-suave); border-radius: 3px; }
-.matriz thead button:hover { background: var(--fondo); color: var(--navy); }
-.matriz thead button[aria-pressed="true"] { background: var(--navy); color: #fff; }
-.matriz thead button:focus-visible, .matriz tbody button:focus-visible { outline: 3px solid var(--azul); outline-offset: 1px; }
-.matriz tbody th { text-align: left; font-weight: 500; white-space: nowrap; padding: 0; }
-.matriz tbody th button { all: unset; cursor: pointer; display: block; padding: 3px 8px 3px 2px; }
-.matriz tbody th button:hover { text-decoration: underline; }
-.matriz td { text-align: center; padding: 3px 6px; border-radius: 2px; font-variant-numeric: tabular-nums; }
-.matriz tr.elegida th { font-weight: 700; color: var(--azul); }
-.matriz tr.elegida td { font-weight: 700; box-shadow: inset 0 0 0 1px var(--navy); }
-.matriz tfoot :is(td, th) { font-weight: 700; padding: 6px 2px; text-align: center; }
-.matriz tfoot th { text-align: left; }
 #t-fuentes .tabla { min-width: 860px; }
 #t-fuentes a { color: var(--azul); font-weight: 600; }
-@media (max-width: 1100px) { .mapa-y-matriz { grid-template-columns: minmax(0, 1fr); } .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Aparición suave al cambiar de pestaña */
+.modulo.entra { animation: aparece 0.18s ease-out; }
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Filtro de región: un solo control y un botón para volver ---------- */
+.filtro select { min-width: 260px; }
+.boton-filtro {
+  height: 44px; padding: 0 18px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: var(--radio);
+  background: transparent; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.boton-filtro:hover { background: var(--lima); border-color: var(--lima); color: var(--navy); }
+.boton-filtro:active { background: var(--lima-suave); border-color: var(--lima-suave); }
+.boton-filtro:focus-visible { outline: 3px solid var(--lima); outline-offset: 3px; }
+
+/* ---------- La ola de dengue: la única pieza audaz de la portada ---------- */
+.ola {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 36px; row-gap: 0;
+  grid-template-areas: "cab cab" "mapa lec" "mapa area" "mapa ctl";
+  margin-bottom: 20px; padding: 36px 36px 28px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff3f6 100%);
+  border: 1px solid #f3c9d3; border-radius: var(--radio);
+}
+.ola-cab { grid-area: cab; margin-bottom: 26px; }
+.ola-sobre { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--texto-suave); }
+.ola-cab h2 { margin: 0; max-width: 24ch; font-size: clamp(30px, 4.4vw, 56px); font-weight: 800; line-height: 1.08; color: var(--navy); text-wrap: balance; letter-spacing: -0.01em; }
+.ola-apoyo { margin: 16px 0 0; max-width: 70ch; font-size: 18px; line-height: 1.5; color: var(--texto); }
+.ola-lec { grid-area: lec; display: flex; flex-wrap: wrap; gap: 8px 44px; margin: 0 0 4px; }
+.ola-dato { display: flex; flex-direction: column; min-width: 150px; }
+.ola-etq { font-size: 14px; font-weight: 600; color: var(--texto-suave); }
+.ola-dato strong { font-size: clamp(44px, 5.4vw, 72px); font-weight: 800; line-height: 1.05; color: var(--navy); font-variant-numeric: tabular-nums; }
+.ola-mapa { grid-area: mapa; min-width: 0; }
+.ola-mapa #mapa-ola { height: 460px; }
+.ola-area { grid-area: area; min-width: 0; }
+.ola-area .grafico { height: 360px; margin-top: 0; }
+.ola-ctl { grid-area: ctl; display: flex; align-items: center; gap: 20px; min-width: 0; padding-top: 6px; }
+.boton-ola {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 156px; height: 48px; padding: 0 20px;
+  border: 0; border-radius: var(--radio); background: var(--navy); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.boton-ola:hover { background: #0a3a86; }
+.boton-ola:active { transform: scale(0.98); }
+.boton-ola:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+.boton-ola svg { width: 18px; height: 18px; fill: currentColor; }
+.boton-ola .i-pausa, .boton-ola.activo .i-play { display: none; }
+.boton-ola.activo .i-pausa { display: inline; }
+.ola-barra { flex: 1; min-width: 0; }
+.ola-lim { display: flex; justify-content: space-between; margin-top: 2px; font-size: 14px; color: var(--texto-suave); }
+#ola-rango {
+  --p: 100%; display: block; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+#ola-rango::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--navy) var(--p), #e3d3d8 var(--p)); }
+#ola-rango::-moz-range-track { height: 8px; border-radius: 4px; background: #e3d3d8; }
+#ola-rango::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--navy); }
+#ola-rango::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #e2284d; border: 4px solid #fff; box-shadow: 0 1px 5px rgba(4, 35, 85, 0.45); transition: transform 0.1s; }
+#ola-rango::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #e2284d; border: 4px solid #fff; box-shadow: 0 1px 5px rgba(4, 35, 85, 0.45); }
+#ola-rango:hover::-webkit-slider-thumb { transform: scale(1.12); }
+#ola-rango:focus-visible { outline: 3px solid var(--azul); outline-offset: 4px; border-radius: 4px; }
+
+/* ---------- Fichas de los seis temas ---------- */
+.fichas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.ficha {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 20px 22px 16px; cursor: pointer;
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); color: var(--texto);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.ficha:hover { border-color: var(--tema); box-shadow: 0 6px 18px rgba(4, 35, 85, 0.12); transform: translateY(-2px); }
+.ficha:active { transform: translateY(0); box-shadow: none; }
+.ficha:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+.ficha-et { font-size: 15px; font-weight: 700; color: var(--navy); }
+.ficha-valor { font-size: 40px; font-weight: 800; line-height: 1.15; color: var(--navy); font-variant-numeric: tabular-nums; }
+.ficha-nota { font-size: 14px; line-height: 1.4; color: var(--texto-suave); min-height: 40px; }
+.ficha-graf { display: block; margin-top: 10px; }
+.mini { display: block; width: 100%; height: 48px; overflow: visible; }
+.ficha-pie { font-size: 14px; line-height: 1.4; color: var(--texto-suave); min-height: 20px; margin-top: 2px; }
+.ficha-ver { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--navy); text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 4px; transition: text-decoration-color 0.15s; }
+.ficha:hover .ficha-ver, .ficha:focus-visible .ficha-ver { text-decoration-color: var(--tema); }
+
+/* ---------- Matriz «Dónde se juntan los problemas» ---------- */
+.matriz { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 15px; }
+.matriz thead th { padding: 0; vertical-align: bottom; font-weight: 600; }
+.matriz thead button {
+  all: unset; box-sizing: border-box; position: relative; display: block; width: 100%; min-height: 64px; padding: 8px 8px 12px; text-align: center; font-size: 14px; line-height: 1.25;
+  cursor: pointer; color: var(--texto-suave); border-radius: 3px; border-bottom: 3px solid var(--linea); transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.matriz thead button:hover { background: var(--fondo); color: var(--navy); border-bottom-color: var(--tema); }
+.matriz thead button.orden { color: var(--navy); font-weight: 700; border-bottom-color: var(--tema); border-bottom-width: 5px; }
+.matriz thead button::after {
+  content: ""; display: inline-block; width: 9px; height: 13px; margin-left: 6px; vertical-align: -2px; background: currentColor; opacity: 0.45;
+  clip-path: polygon(50% 0, 100% 42%, 0 42%, 0 58%, 100% 58%, 50% 100%, 0 58%, 0 42%);
+}
+.matriz th[aria-sort="ascending"] button.orden::after { opacity: 1; clip-path: polygon(50% 18%, 100% 78%, 0 78%); }
+.matriz th[aria-sort="descending"] button.orden::after { opacity: 1; clip-path: polygon(0 22%, 100% 22%, 50% 82%); }
+.matriz thead button:focus-visible, .matriz tbody button:focus-visible { outline: 3px solid var(--azul); outline-offset: 1px; }
+.matriz .m-region button { display: flex; align-items: flex-end; justify-content: flex-start; padding-left: 4px; }
+.matriz tbody th { text-align: left; font-weight: 600; white-space: nowrap; padding: 0; }
+.matriz tbody th button { all: unset; cursor: pointer; display: block; padding: 5px 10px 5px 4px; border-radius: 3px; }
+.matriz tbody tr[data-region] { cursor: pointer; }
+.matriz tbody tr[data-region]:hover th button { text-decoration: underline; color: var(--azul); }
+.matriz tbody tr[data-region]:hover td { box-shadow: inset 0 0 0 1px rgba(4, 35, 85, 0.35); }
+.matriz td { text-align: center; padding: 5px 6px; border-radius: 2px; font-variant-numeric: tabular-nums; background: var(--fondo); }
+.matriz tr.elegida th { font-weight: 800; color: var(--azul); }
+.matriz tr.elegida td { font-weight: 800; box-shadow: inset 0 0 0 2px var(--navy); }
+.matriz tfoot :is(td, th) { font-weight: 800; padding: 8px 4px; text-align: center; border-top: 2px solid var(--navy); }
+.matriz tfoot th { text-align: left; }
+
+/* ---------- Dengue: mapa de distritos con su tabla ---------- */
+.dist-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; margin-top: 12px; align-items: start; }
+.dist-grid .tabla-caja { margin-top: 0; max-height: 680px; border: 1px solid var(--linea); border-radius: var(--radio); }
+.tabla-dist td { padding: 8px 12px; }
+.tabla-dist tbody tr { cursor: pointer; transition: background-color 0.12s; }
+.tabla-dist tbody tr:hover td { background: var(--fondo); }
+.tabla-dist tbody tr.elegida td { background: #fde4ea; font-weight: 700; }
+.tabla-dist .fila-dist { all: unset; cursor: pointer; display: block; font-weight: 700; color: var(--navy); }
+.tabla-dist .fila-dist:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; border-radius: 2px; }
+.sub-dist { display: block; font-size: 14px; color: var(--texto-suave); }
+.grilla-estira { align-items: stretch; }
+
+@media (max-width: 1100px) {
+  .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dist-grid { grid-template-columns: minmax(0, 1fr); }
+  .dist-grid .tabla-caja { max-height: 460px; }
+  .ola { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cab" "lec" "ctl" "mapa" "area"; padding: 28px 24px 22px; }
+  .ola-ctl { margin: 8px 0 20px; }
+  .ola-mapa #mapa-ola { height: 460px; }
+  .ola-area { margin-top: 12px; }
+}
 @media (max-width: 700px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi { padding: 12px; }
   .kpi-valor { font-size: 25px; }
-  .matriz { min-width: 700px; }
+  .fichas { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ficha { padding: 16px 18px 14px; }
+  .ficha-nota { min-height: 0; }
+  .matriz { min-width: 760px; }
   .matriz :is(tbody, tfoot) th { position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+}
+@media (max-width: 560px) {
+  .ola { padding: 22px 16px 18px; }
+  .ola-sobre { font-size: 14px; }
+  .ola-apoyo { font-size: 16px; }
+  .ola-lec { gap: 4px 28px; }
+  .ola-dato { min-width: 130px; }
+  .ola-ctl { gap: 12px; }
+  .boton-ola { min-width: 0; padding: 0 14px; }
+  .ola-mapa #mapa-ola { height: 380px; }
+  .ola-area .grafico { height: 260px; }
+  .boton-filtro { width: 100%; }
+}
+
+/* Al achicar la ventana, las tarjetas no se quedan con el ancho anterior del gráfico */
+.tarjeta, .grilla > *, .grafico { min-width: 0; }
+.grafico { overflow: hidden; }
+
+/* ---------- Tablas que se ordenan ---------- */
+.con-orden thead th { padding: 0; }
+.con-orden thead button {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 12px; cursor: pointer; transition: background-color 0.15s;
+}
+.con-orden thead .num button { justify-content: flex-end; }
+.con-orden thead button:hover { background: rgba(255, 255, 255, 0.14); }
+.con-orden thead button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+/* Dos flechas tenues: se puede ordenar. Una sola: así está ordenada */
+.con-orden thead button::after {
+  content: ""; flex: none; width: 10px; height: 14px; background: currentColor; opacity: 0.5;
+  clip-path: polygon(50% 0, 100% 42%, 0 42%, 0 58%, 100% 58%, 50% 100%, 0 58%, 0 42%);
+}
+.con-orden th[aria-sort="ascending"] button::after { opacity: 1; clip-path: polygon(50% 18%, 100% 78%, 0 78%); }
+.con-orden th[aria-sort="descending"] button::after { opacity: 1; clip-path: polygon(0 22%, 100% 22%, 50% 82%); }
+@media (max-width: 720px) {
+  .con-orden thead .num { white-space: normal; }
+  .con-orden thead button { gap: 4px; padding: 6px 5px; }
+  .tabla.con-orden td { padding-left: 5px; padding-right: 5px; }
 }
