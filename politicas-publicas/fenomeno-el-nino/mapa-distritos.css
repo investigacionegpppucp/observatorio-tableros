@@ -57,3 +57,13 @@
   .mapa-distritos .md-lima.md-lima-grande .mapa-lima { height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) { .mapa-distritos * { transition: none !important; } }
+
+/* Esqueleto mientras baja el archivo de distritos de una región (solo si tarda): cubre el mapa; la leyenda queda */
+.md-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.mapa-distritos.md-cargando .md-marco::after {
+  content: ""; position: absolute; inset: 0; z-index: 1100; border-radius: 2px; background: #e3e9f1; cursor: progress;
+  animation: md-pulso 1.5s ease-in-out infinite;
+}
+.mapa-distritos.md-cargando .md-leyenda { opacity: 0.5; }
+@keyframes md-pulso { 0%, 100% { opacity: 0.97; } 50% { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .mapa-distritos.md-cargando .md-marco::after { animation: none; opacity: 0.9; } }

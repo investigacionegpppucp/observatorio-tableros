@@ -8,13 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=61c80c6">
-  <link rel="stylesheet" href="../../comun/tema.css?v=61c80c6">
-  <link rel="stylesheet" href="../../comun/estilos.css?v=61c80c6">
-  <link rel="stylesheet" href="mapa-distritos.css?v=61c80c6">
-  <link rel="stylesheet" href="estilos.css?v=61c80c6">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=44f5fb1">
+  <link rel="stylesheet" href="../../comun/tema.css?v=44f5fb1">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=44f5fb1">
+  <link rel="stylesheet" href="mapa-distritos.css?v=44f5fb1">
+  <link rel="stylesheet" href="estilos.css?v=44f5fb1">
 </head>
-<body>
+<body class="cargando">
+  <!-- Antes de pintar: el modo incrustado oculta la cabecera desde el primer cuadro (así no salta el diseño al cargar el JS) -->
+  <script>var q = new URLSearchParams(location.search); if (q.get("embed") === "1") document.body.classList.add("embed"); if (q.get("region")) document.body.classList.add("con-region");</script>
+  <p class="sr" id="estado-carga" role="status" aria-live="polite">Cargando datos del tablero</p>
   <header class="cabecera">
     <div class="cabecera-interior">
       <div>
@@ -27,13 +30,13 @@
   <section class="filtros" id="filtros" aria-label="Filtros">
     <div class="filtro">
       <label for="f-region">Región</label>
-      <select id="f-region"></select>
+      <select id="f-region"><option value="NACIONAL">Todo el Perú</option></select>
     </div>
     <button type="button" class="boton-filtro" id="b-todo" hidden>Ver todo el Perú</button>
   </section>
 
   <nav class="modulos" role="tablist" aria-label="Módulos">
-    <button role="tab" id="tab-panorama" aria-controls="m-panorama" data-modulo="panorama">Panorama</button>
+    <button role="tab" id="tab-panorama" aria-controls="m-panorama" aria-selected="true" data-modulo="panorama">Panorama</button>
     <button role="tab" id="tab-dengue" aria-controls="m-dengue" data-modulo="dengue">Dengue</button>
     <button role="tab" id="tab-lepto" aria-controls="m-lepto" data-modulo="lepto">Leptospirosis</button>
     <button role="tab" id="tab-eda" aria-controls="m-eda" data-modulo="eda">Diarreas (EDA)</button>
@@ -41,7 +44,7 @@
     <button role="tab" id="tab-fuentes" aria-controls="m-fuentes" data-modulo="fuentes">Fuentes</button>
   </nav>
 
-  <main>
+  <main aria-busy="true">
     <section class="modulo" id="m-panorama" role="tabpanel" aria-labelledby="tab-panorama">
       <article class="ola" id="ola" aria-labelledby="ola-titular">
         <header class="ola-cab">
@@ -61,19 +64,19 @@
         </div>
         <div class="ola-area"><div id="g-ola" class="grafico"></div></div>
         <div class="ola-ctl">
-          <button type="button" class="boton-ola" id="ola-play" aria-pressed="false">
+          <button type="button" class="boton-ola" id="ola-play" aria-pressed="false" disabled>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M5 3.5v13l11-6.5z"/><path class="i-pausa" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg>
             <span id="ola-play-t">Reproducir</span>
           </button>
           <div class="ola-barra">
             <label class="sr" for="ola-rango">Semana epidemiológica</label>
-            <input type="range" id="ola-rango" min="1" max="47" step="1" value="47">
+            <input type="range" id="ola-rango" min="1" max="47" step="1" value="47" disabled>
             <span class="ola-lim"><span>Semana 1</span><span id="ola-lim-fin">Semana 47</span></span>
           </div>
         </div>
       </article>
 
-      <div class="fichas" id="fichas"></div>
+      <div class="fichas" id="fichas"><div class="sk-ph sk-ficha" aria-hidden="true"><i class="sk-l f-et"></i><i class="sk-l f-val"></i><i class="sk-l f-nota"></i><i class="sk-l f-graf"></i><i class="sk-l f-pie"></i><i class="sk-l f-ver"></i></div><div class="sk-ph sk-ficha" aria-hidden="true"><i class="sk-l f-et"></i><i class="sk-l f-val"></i><i class="sk-l f-nota"></i><i class="sk-l f-graf"></i><i class="sk-l f-pie"></i><i class="sk-l f-ver"></i></div><div class="sk-ph sk-ficha" aria-hidden="true"><i class="sk-l f-et"></i><i class="sk-l f-val"></i><i class="sk-l f-nota"></i><i class="sk-l f-graf"></i><i class="sk-l f-pie"></i><i class="sk-l f-ver"></i></div><div class="sk-ph sk-ficha" aria-hidden="true"><i class="sk-l f-et"></i><i class="sk-l f-val"></i><i class="sk-l f-nota"></i><i class="sk-l f-graf"></i><i class="sk-l f-pie"></i><i class="sk-l f-ver"></i></div><div class="sk-ph sk-ficha" aria-hidden="true"><i class="sk-l f-et"></i><i class="sk-l f-val"></i><i class="sk-l f-nota"></i><i class="sk-l f-graf"></i><i class="sk-l f-pie"></i><i class="sk-l f-ver"></i></div><div class="sk-ph sk-ficha" aria-hidden="true"><i class="sk-l f-et"></i><i class="sk-l f-val"></i><i class="sk-l f-nota"></i><i class="sk-l f-graf"></i><i class="sk-l f-pie"></i><i class="sk-l f-ver"></i></div></div>
 
       <article class="tarjeta">
         <header><h3>Dónde se juntan los problemas</h3><p>Haz clic en una columna para ordenar las regiones y otra vez para invertir el orden. Cuanto más intenso el color de la celda, más grave es la situación en esa columna. Haz clic en una región para ver su detalle.</p></header>
@@ -84,7 +87,7 @@
 
     <section class="modulo" id="m-dengue" role="tabpanel" aria-labelledby="tab-dengue" hidden>
       <p class="resumen" id="r-dengue" aria-live="polite"></p>
-      <div class="kpis kpis-4" id="k-dengue"></div>
+      <div class="kpis kpis-4" id="k-dengue"><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div></div>
       <article class="tarjeta">
         <header><h3>Casos de dengue por distrito</h3><p id="p-dist-sub">Cada círculo es un distrito; su tamaño es el número de casos acumulados en 2026. Pasa el mouse por una fila para ubicarlo.</p></header>
         <div class="dist-grid"><div id="mapa-distritos" class="dist-mapa"></div><div class="tabla-caja" id="t-distritos" tabindex="0" role="region" aria-label="Distritos con casos de dengue"></div></div>
@@ -96,13 +99,14 @@
         <div class="controles"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de casos de dengue por semana" id="c-curva-dengue"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, casos de dengue por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2021, una barra por semana">De corrido desde 2021</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de dengue por 100 mil habitantes">Tasa acumulada</button></div></div>
         <div id="g-dengue-semana" class="grafico alto"></div>
         <p class="aviso" id="a-dengue" hidden></p>
+        <p class="sk-ph sk-aviso" aria-hidden="true"></p>
       </article>
       <div class="grilla grilla-estira">
         <article class="tarjeta">
           <header><h3>Muertes confirmadas por región</h3><p>Solo las confirmadas, acumuladas en 2026.</p></header>
           <div id="g-dengue-muertes" class="grafico"></div>
         </article>
-        <article class="tarjeta" id="t-edad-dengue"></article>
+        <article class="tarjeta" id="t-edad-dengue"><div class="sk-ph sk-edad" aria-hidden="true"><i class="sk-l" style="--alto:28px;--h:20px;--w:64%"></i><i class="sk-l" style="--alto:22px;--h:13px;--w:82%"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:96%;margin-top:12px"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:58%"></i><i class="sk-l" style="--alto:46px;--h:44px;--w:300px;margin-top:14px"></i><span class="sk-caja"></span></div></article>
       </div>
       <article class="tarjeta">
         <header><h3>Casos por año desde 2000</h3><p id="p-dengue-anual"></p></header>
@@ -112,14 +116,15 @@
 
     <section class="modulo" id="m-lepto" role="tabpanel" aria-labelledby="tab-lepto" hidden>
       <p class="resumen" id="r-lepto" aria-live="polite"></p>
-      <div class="kpis kpis-4" id="k-lepto"></div>
+      <div class="kpis kpis-4" id="k-lepto"><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div></div>
       <article class="tarjeta">
         <header><h3 id="t-curva-lepto">Casos de leptospirosis por semana</h3><p id="sub-curva-lepto"></p></header>
         <div class="controles" id="ctl-curva-lepto"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de casos de leptospirosis por semana" id="c-curva-lepto"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, casos de leptospirosis por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2022, una barra por semana">De corrido desde 2022</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de leptospirosis por 100 mil habitantes">Tasa acumulada</button></div></div>
         <div id="g-lepto-semana" class="grafico alto"></div>
         <p class="aviso" id="a-lepto" hidden></p>
+        <p class="sk-ph sk-aviso" aria-hidden="true"></p>
       </article>
-      <article class="tarjeta ancha" id="t-edad-lepto"></article>
+      <article class="tarjeta ancha" id="t-edad-lepto"><div class="sk-ph sk-edad" aria-hidden="true"><i class="sk-l" style="--alto:28px;--h:20px;--w:64%"></i><i class="sk-l" style="--alto:22px;--h:13px;--w:82%"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:96%;margin-top:12px"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:58%"></i><i class="sk-l" style="--alto:46px;--h:44px;--w:300px;margin-top:14px"></i><span class="sk-caja"></span></div></article>
       <article class="tarjeta">
         <header><h3>Casos por cada 100 mil habitantes</h3><p>Acumulado de 2026, confirmados y probables.</p></header>
         <div class="mapa-y-tabla"><div><div id="mapa-lepto"></div><div id="ley-lepto"></div></div><div id="rk-lepto"></div></div>
@@ -132,14 +137,15 @@
 
     <section class="modulo" id="m-eda" role="tabpanel" aria-labelledby="tab-eda" hidden>
       <p class="resumen" id="r-eda" aria-live="polite"></p>
-      <div class="kpis kpis-4" id="k-eda"></div>
+      <div class="kpis kpis-4" id="k-eda"><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div></div>
       <article class="tarjeta">
         <header><h3 id="t-curva-eda">Episodios de diarrea por semana</h3><p id="sub-curva-eda"></p></header>
         <div class="controles"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de episodios de diarrea por semana" id="c-curva-eda"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, episodios de diarrea por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2021, una barra por semana">De corrido desde 2021</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de episodios de diarrea por mil habitantes">Tasa acumulada</button></div></div>
         <div id="g-eda-semana" class="grafico alto"></div>
         <p class="aviso" id="a-eda" hidden></p>
+        <p class="sk-ph sk-aviso" aria-hidden="true"></p>
       </article>
-      <article class="tarjeta ancha" id="t-edad-eda"></article>
+      <article class="tarjeta ancha" id="t-edad-eda"><div class="sk-ph sk-edad" aria-hidden="true"><i class="sk-l" style="--alto:28px;--h:20px;--w:64%"></i><i class="sk-l" style="--alto:22px;--h:13px;--w:82%"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:96%;margin-top:12px"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:58%"></i><i class="sk-l" style="--alto:46px;--h:44px;--w:300px;margin-top:14px"></i><span class="sk-caja"></span></div></article>
       <article class="tarjeta">
         <header><h3>Cambio frente a 2025</h3><p>Episodios acumulados a la misma semana.</p></header>
         <div id="g-eda-cambio" class="grafico"></div>
@@ -152,7 +158,7 @@
 
     <section class="modulo" id="m-hospitales" role="tabpanel" aria-labelledby="tab-hospitales" hidden>
       <p class="resumen" id="r-hospitales" aria-live="polite"></p>
-      <div class="kpis kpis-4" id="k-hospitales"></div>
+      <div class="kpis kpis-4" id="k-hospitales"><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div></div>
       <div class="grilla">
         <article class="tarjeta">
           <header><h3>Camas ocupadas por dengue, según tipo</h3><p id="p-camas"></p></header>
@@ -190,23 +196,34 @@
       <article class="tarjeta"><header><h3>De dónde sale cada dato</h3></header><div class="matriz-caja" id="t-fuentes" tabindex="0" role="region" aria-label="Fuentes"></div></article>
     </section>
   </main>
+  <!-- Con ?modulo= en la URL, el módulo pedido es el que muestra su esqueleto; render() lo confirma después -->
+  <script>
+    (function () {
+      var m = new URLSearchParams(location.search).get("modulo");
+      if (!m || m === "panorama" || !document.getElementById("m-" + m) || !document.getElementById("tab-" + m)) return;
+      document.getElementById("m-panorama").hidden = true;
+      document.getElementById("m-" + m).hidden = false;
+      document.getElementById("tab-panorama").setAttribute("aria-selected", "false");
+      document.getElementById("tab-" + m).setAttribute("aria-selected", "true");
+    })();
+  </script>
 
   <footer class="pie">
     <p><strong>Fuentes:</strong> Ministerio de Salud: Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (salas de dengue, zoonosis y EDA, y datos abiertos de vigilancia 2000-2025) y REUNIS (camas, egresos y vacunación). Cálculos del Observatorio.</p>
     <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue y por leptospirosis son solo las confirmadas; las de diarreas (EDA) no se muestran porque el Minsa las tiene en investigación. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población implícita en las incidencias del CDC. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
     <p><strong>Mapas:</strong> límites regionales del Observatorio; límites distritales: INEI 2025.</p>
-    <p>Dato más reciente: <span id="actualizado"></span>.</p>
+    <p>Dato más reciente: <span id="actualizado"><span class="sk-ph sk-act" aria-hidden="true"></span></span>.</p>
     <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
   </footer>
 
-  <script src="../../comun/lib/echarts-5.6.0.min.js?v=61c80c6"></script>
-  <script src="../../comun/lib/leaflet-1.9.4.js?v=61c80c6"></script>
-  <script src="../../comun/config.js?v=61c80c6"></script>
-  <script src="../../comun/base.js?v=61c80c6"></script>
-  <script src="../../comun/graficos.js?v=61c80c6"></script>
-  <script src="../../comun/mapa.js?v=61c80c6"></script>
-  <script src="../../comun/filtros.js?v=61c80c6"></script>
-  <script src="mapa-distritos.js?v=61c80c6"></script>
-  <script src="tablero.js?v=61c80c6"></script>
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=44f5fb1"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=44f5fb1"></script>
+  <script src="../../comun/config.js?v=44f5fb1"></script>
+  <script src="../../comun/base.js?v=44f5fb1"></script>
+  <script src="../../comun/graficos.js?v=44f5fb1"></script>
+  <script src="../../comun/mapa.js?v=44f5fb1"></script>
+  <script src="../../comun/filtros.js?v=44f5fb1"></script>
+  <script src="mapa-distritos.js?v=44f5fb1"></script>
+  <script src="tablero.js?v=44f5fb1"></script>
 </body>
 </html>

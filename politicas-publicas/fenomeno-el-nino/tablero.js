@@ -28,6 +28,30 @@ const mapas = {};
 const $ = (s) => document.querySelector(s);
 const N = Obs.fmtN, P = Obs.fmtPct;
 
+/* ---------- Esqueletos de carga ----------
+   <body class="cargando"> (en el HTML) pinta los bloques grises; terminarCarga() los quita, con datos o con error.
+   Si datos.json no responde en LIMITE_CARGA ms, se avisa en vez de dejar el esqueleto pulsando para siempre. */
+const LIMITE_CARGA = 30000;
+let tardo = false;
+function terminarCarga(ok) {
+  clearTimeout(terminarCarga.espera);
+  document.body.classList.remove("cargando");
+  document.querySelector("main")?.removeAttribute("aria-busy");
+  const aviso = document.getElementById("estado-carga");
+  if (aviso) aviso.textContent = ok ? "Datos del tablero cargados." : "";
+  if (ok) document.querySelectorAll("#ola-play, #ola-rango").forEach((e) => { e.disabled = false; });
+  if (ok && tardo) document.getElementById("error-carga")?.remove();
+}
+{
+  const mostrarError = Obs.mostrarError;      // un error de carga también apaga el esqueleto (el mensaje queda visible)
+  Obs.mostrarError = (mensaje) => { terminarCarga(false); mostrarError(mensaje); };
+  terminarCarga.espera = setTimeout(() => { tardo = true; Obs.mostrarError("la carga tarda más de lo normal. Recarga la página en un momento."); }, LIMITE_CARGA);
+}
+
+// datos.json se pide ya, en paralelo con las fuentes que Obs.iniciar espera antes de llamar a arrancar (mismo fetch y errores que Obs.cargarJSON)
+const datosPronto = Obs.cargarJSON("datos.json");
+datosPronto.catch(() => {});      // el error se maneja al esperarla en arrancar()
+
 /* ---------- Lectura de los datos ---------- */
 const suma = (a) => a.reduce((s, x) => s + x, 0);
 const esNac = (r) => r === NACIONAL;
@@ -474,7 +498,9 @@ function tabDengue() {
   if (!mapaDist && window.MapaDistritos) {
     mapaDist = new MapaDistritos("mapa-distritos", { geo: GEO, regiones: D.regiones, distritos: q.distritos,
       alElegirRegion: (c) => cambiar({ region: c || NACIONAL }),
-      alElegirDistrito: (u) => { distSel = u || null; marcarFila(true); } });
+      alElegirDistrito: (u) => { distSel = u || null; marcarFila(true); },
+      // La tabla de distritos espera con el mapa mientras baja el archivo de la región (solo si tarda)
+      alCargar: (cargando) => { const g = $(".dist-grid"); g.classList.toggle("cargando-dist", cargando); g.setAttribute("aria-busy", cargando); } });
   }
   tablaDistritos(r);
   if (mapaDist) {
@@ -953,8 +979,8 @@ function render() {
   escribirURL();
 }
 
-Obs.iniciar("fenomeno-el-nino", async () => {
-  [D, GEO] = await Promise.all([Obs.cargarJSON("datos.json"), Obs.cargarGeo("../../mapas/peru_regiones.geojson")]);
+const arrancar = async () => {
+  [D, GEO] = await Promise.all([datosPronto, Obs.cargarGeo("../../mapas/peru_regiones.geojson")]);
   REG = D.regiones.map((r) => r.region);
   NOMBRE = new Map(D.regiones.map((r) => [r.region, r.nombre]));
   SC = D.dengue.semana - 1;
@@ -1009,4 +1035,7 @@ Obs.iniciar("fenomeno-el-nino", async () => {
   let espera, ancho = innerWidth;
   addEventListener("resize", () => { if (innerWidth === ancho) return; ancho = innerWidth; clearTimeout(espera); espera = setTimeout(() => { Obs.redimensionar(); render(); }, 150); });
   render();
+};
+Obs.iniciar("fenomeno-el-nino", async () => {
+  try { await arrancar(); terminarCarga(true); } catch (e) { terminarCarga(false); throw e; }
 });

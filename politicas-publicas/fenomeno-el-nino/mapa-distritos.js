@@ -9,12 +9,15 @@
      await m.mostrar("PIURA");   // o null para todo el Perú
      m.enfocar("200101");        // o null para quitar el resalte
      m.redimensionar();
+   Al cambiar de región, si el archivo de distritos tarda más de ESPERA_VELO ms, el mapa se cubre con un esqueleto
+   (clase md-cargando) y se avisa con alCargar(true|false); con caché o respuesta rápida no se muestra nada.
    Depende de Leaflet, Obs.fmtN y Obs.escapar; no usa teselas.
    ========================================================= */
 (() => {
   const Obs = window.Obs || {};
   const COLOR = "#e2284d";
   const OPACIDAD = 0.75;
+  const ESPERA_VELO = 150;      // ms: antes de eso la respuesta se considera inmediata y no hay esqueleto
   const TONOS = ["#eef1fd", "#dbe1fb", "#c3cdf9", "#a9b7f5"];
   const LIMITES_PERU = [[-18.4, -81.4], [-0.03, -68.6]];
   const LIMITES_LIMA = [[-12.52, -77.2], [-11.58, -76.62]];
@@ -45,11 +48,12 @@
   };
 
   class MapaDistritos {
-    constructor(id, { geo, regiones = [], distritos = [], alElegirRegion = () => {}, alElegirDistrito = () => {} } = {}) {
+    constructor(id, { geo, regiones = [], distritos = [], alElegirRegion = () => {}, alElegirDistrito = () => {}, alCargar = () => {} } = {}) {
       this.el = document.getElementById(id);
       this.geo = geo;
       this.alElegirRegion = alElegirRegion;
       this.alElegirDistrito = alElegirDistrito;
+      this.alCargar = alCargar;
       this.nombres = new Map(regiones.map((r) => [r.region, r.nombre]));
       this.codigos = regiones.map((r) => r.region);
       // Un registro por distrito
@@ -61,6 +65,7 @@
       this.cache = new Map();
       this.vista = undefined;      // undefined = nada dibujado; null = Perú; texto = región
       this.token = 0;
+      this.conVelo = false;
       this.foco = null;
       this.bocetos = new Map();
 
@@ -69,7 +74,8 @@
         `<div class="md-marco"><div class="md-lienzo mapa-geo" role="application" aria-label="Mapa de casos por distrito"></div>` +
         `<button type="button" class="md-volver" hidden>Ver todo el Perú</button>` +
         `<div class="recuadro-lima md-lima"><span class="md-lima-tit">Lima y Callao</span><div class="mapa-lima"></div></div></div>` +
-        `<div class="md-leyenda"></div>`;
+        `<div class="md-leyenda"></div><span class="md-sr" role="status" aria-live="polite"></span>`;
+      this.estado = this.el.querySelector(".md-sr");
       this.marco = this.el.querySelector(".md-marco");
       this.btnVolver = this.el.querySelector(".md-volver");
       this.recuadro = this.el.querySelector(".md-lima");
@@ -199,14 +205,28 @@
     }
 
     /* ---------- API ---------- */
+    // Esqueleto sobre el mapa (y aviso a la tabla de afuera) mientras baja el archivo de la región
+    velo(si, region) {
+      clearTimeout(this.tVelo);
+      if (this.conVelo === si) return;
+      this.conVelo = si;
+      this.el.classList.toggle("md-cargando", si);
+      this.el.setAttribute("aria-busy", si);
+      this.estado.textContent = si ? `Cargando los distritos de ${this.nombres.get(region) || region}` : "";
+      this.alCargar(si);
+    }
+
     async mostrar(region = null) {
       region = region || null;
       const tk = ++this.token;
       let datos = null;
+      clearTimeout(this.tVelo);
       if (region) {
+        this.tVelo = setTimeout(() => { if (tk === this.token) this.velo(true, region); }, ESPERA_VELO);
         try { datos = await this.cargar(region); } catch (e) { datos = null; }
-        if (tk !== this.token) return;       // llegó otra llamada: gana la última
+        if (tk !== this.token) return;       // llegó otra llamada: gana la última (ella quita el velo)
       }
+      this.velo(false);
       this.redimensionarMapas();
       const previa = this.vista;
       const tamano = this.mapa.getSize();

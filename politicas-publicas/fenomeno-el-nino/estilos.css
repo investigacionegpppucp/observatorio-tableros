@@ -213,3 +213,223 @@
 }
 
 .edad-cols .lectura strong { white-space: nowrap; }
+
+/* =========================================================
+   Esqueletos de carga
+   Mientras llega datos.json, <body class="cargando"> pinta bloques grises con la forma y el alto de lo que va a llegar.
+   La clase está en el HTML estático (se ve en el primer pintado); tablero.js la quita en terminarCarga(), con datos o con error.
+   Dos recursos: el HTML trae marcas .sk-ph (fichas, cifras, tarjetas de etapa de vida), que el JS reemplaza al dibujar,
+   y el CSS dibuja con ::before/::after sobre contenedores que el JS llena (gráficos, mapas, tablas, textos).
+   Color: gris azulado de la paleta (no usa colores de serie). Con movimiento reducido, los bloques quedan quietos.
+   ========================================================= */
+:root {
+  --sk: #e3e9f1; --sk-2: #eef2f7;
+  --sk-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect x='6' y='88' width='92' height='0.8' fill='%23e3e9f1'/%3E%3Crect x='7.0' y='73.6' width='2.6' height='14.4' fill='%23e3e9f1'/%3E%3Crect x='10.5' y='70.4' width='2.6' height='17.6' fill='%23e3e9f1'/%3E%3Crect x='14.0' y='72.0' width='2.6' height='16.0' fill='%23e3e9f1'/%3E%3Crect x='17.5' y='67.2' width='2.6' height='20.8' fill='%23e3e9f1'/%3E%3Crect x='21.0' y='63.2' width='2.6' height='24.8' fill='%23e3e9f1'/%3E%3Crect x='24.5' y='64.8' width='2.6' height='23.2' fill='%23e3e9f1'/%3E%3Crect x='28.0' y='59.2' width='2.6' height='28.8' fill='%23e3e9f1'/%3E%3Crect x='31.5' y='52.8' width='2.6' height='35.2' fill='%23e3e9f1'/%3E%3Crect x='35.0' y='56.0' width='2.6' height='32.0' fill='%23e3e9f1'/%3E%3Crect x='38.5' y='46.4' width='2.6' height='41.6' fill='%23e3e9f1'/%3E%3Crect x='42.0' y='40.0' width='2.6' height='48.0' fill='%23e3e9f1'/%3E%3Crect x='45.5' y='35.2' width='2.6' height='52.8' fill='%23e3e9f1'/%3E%3Crect x='49.0' y='30.4' width='2.6' height='57.6' fill='%23e3e9f1'/%3E%3Crect x='52.5' y='36.8' width='2.6' height='51.2' fill='%23e3e9f1'/%3E%3Crect x='56.0' y='41.6' width='2.6' height='46.4' fill='%23e3e9f1'/%3E%3Crect x='59.5' y='48.8' width='2.6' height='39.2' fill='%23e3e9f1'/%3E%3Crect x='63.0' y='45.6' width='2.6' height='42.4' fill='%23e3e9f1'/%3E%3Crect x='66.5' y='51.2' width='2.6' height='36.8' fill='%23e3e9f1'/%3E%3Crect x='70.0' y='57.6' width='2.6' height='30.4' fill='%23e3e9f1'/%3E%3Crect x='73.5' y='60.8' width='2.6' height='27.2' fill='%23e3e9f1'/%3E%3Crect x='77.0' y='64.0' width='2.6' height='24.0' fill='%23e3e9f1'/%3E%3Crect x='80.5' y='67.2' width='2.6' height='20.8' fill='%23e3e9f1'/%3E%3Crect x='84.0' y='70.4' width='2.6' height='17.6' fill='%23e3e9f1'/%3E%3Crect x='87.5' y='72.8' width='2.6' height='15.2' fill='%23e3e9f1'/%3E%3Crect x='91.0' y='75.2' width='2.6' height='12.8' fill='%23e3e9f1'/%3E%3Crect x='94.5' y='78.4' width='2.6' height='9.6' fill='%23e3e9f1'/%3E%3Crect x='0' y='10' width='4' height='2' fill='%23e3e9f1'/%3E%3Crect x='0' y='34' width='4' height='2' fill='%23e3e9f1'/%3E%3Crect x='0' y='58' width='4' height='2' fill='%23e3e9f1'/%3E%3Crect x='0' y='82' width='4' height='2' fill='%23e3e9f1'/%3E%3Crect x='9' y='93' width='6' height='2' fill='%23e3e9f1'/%3E%3Crect x='25' y='93' width='6' height='2' fill='%23e3e9f1'/%3E%3Crect x='41' y='93' width='6' height='2' fill='%23e3e9f1'/%3E%3Crect x='57' y='93' width='6' height='2' fill='%23e3e9f1'/%3E%3Crect x='73' y='93' width='6' height='2' fill='%23e3e9f1'/%3E%3Crect x='89' y='93' width='6' height='2' fill='%23e3e9f1'/%3E%3C/svg%3E");
+  --sk-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect x='0' y='0.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='0.90' width='80.0' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='4.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='4.90' width='77.4' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='8.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='8.90' width='74.8' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='12.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='12.90' width='72.2' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='16.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='16.90' width='69.7' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='20.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='20.90' width='67.1' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='24.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='24.90' width='64.5' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='28.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='28.90' width='61.9' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='32.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='32.90' width='59.3' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='36.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='36.90' width='56.8' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='40.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='40.90' width='54.2' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='44.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='44.90' width='51.6' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='48.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='48.90' width='49.0' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='52.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='52.90' width='46.4' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='56.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='56.90' width='43.8' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='60.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='60.90' width='41.2' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='64.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='64.90' width='38.7' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='68.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='68.90' width='36.1' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='72.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='72.90' width='33.5' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='76.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='76.90' width='30.9' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='80.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='80.90' width='28.3' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='84.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='84.90' width='25.8' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='88.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='88.90' width='23.2' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='92.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='92.90' width='20.6' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='0' y='96.90' width='14' height='2.2' fill='%23e3e9f1'/%3E%3Crect x='16' y='96.90' width='18.0' height='2.2' fill='%23e3e9f1'/%3E%3C/svg%3E");
+  --sk-h10: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect x='0' y='2.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='2.25' width='80.0' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='12.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='12.25' width='73.9' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='22.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='22.25' width='67.8' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='32.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='32.25' width='61.7' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='42.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='42.25' width='55.6' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='52.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='52.25' width='49.4' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='62.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='62.25' width='43.3' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='72.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='72.25' width='37.2' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='82.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='82.25' width='31.1' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='0' y='92.25' width='14' height='5.5' fill='%23e3e9f1'/%3E%3Crect x='16' y='92.25' width='25.0' height='5.5' fill='%23e3e9f1'/%3E%3C/svg%3E");
+}
+@keyframes sk-pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+body:not(.cargando) .sk-ph { display: none; }
+
+/* Marcas del HTML */
+.sk-l { display: block; height: var(--alto, 20px); background: linear-gradient(var(--sk), var(--sk)) 0 50% / var(--w, 100%) var(--h, 14px) no-repeat; }
+.sk-caja { display: block; flex: 1 1 auto; min-height: 120px; margin-top: 14px; background: var(--sk-h) center / 100% 100% no-repeat; }
+.sk-caja.v { background-image: var(--sk-v); }
+.sk-caja.cuadro { background: var(--sk); }
+.sk-ficha { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 20px 22px 16px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); }
+.sk-ficha .f-et { --alto: 22px; --w: 46%; --h: 14px; }
+.sk-ficha .f-val { --alto: 46px; --w: 36%; --h: 34px; }
+.sk-ficha .f-nota { --alto: 40px; --w: 80%; --h: 13px; }
+.sk-ficha .f-graf { --alto: 58px; --w: 100%; --h: 48px; margin-top: 10px; background-image: var(--sk-v); background-size: 100% 100%; background-position: 0 100%; }
+.sk-ficha .f-pie { --alto: 22px; --w: 62%; --h: 13px; }
+.sk-ficha .f-ver { --alto: 29px; --w: 28%; --h: 14px; margin-top: 8px; }
+.sk-kpi .k-et { --alto: 21px; --w: 62%; --h: 13px; }
+.sk-kpi .k-val { --alto: 44px; --w: 44%; --h: 32px; }
+.sk-kpi .k-pie { --alto: 21px; --w: 78%; --h: 13px; }
+.sk-edad { display: flex; flex-direction: column; flex: 1 1 auto; }
+.sk-aviso { height: 37px; margin: 8px 0 0; border-radius: var(--radio); background: var(--sk); }
+body.cargando .tarjeta:has(> .sk-edad) { display: flex; flex-direction: column; }
+body.cargando #t-edad-dengue { min-height: 738px; }
+body.cargando #t-edad-lepto { min-height: 443px; }
+body.cargando #t-edad-eda { min-height: 333px; }
+
+/* Textos que llena el JS: líneas de ancho decreciente (la última, más corta) */
+body.cargando :where(#ola-titular, #ola-apoyo, .resumen:empty, .tarjeta header p:empty, .pista:empty) { --n: 1; --lh: 21.75px; --bh: 13px; }
+body.cargando :is(#ola-titular, #ola-apoyo, .resumen:empty, .tarjeta header p:empty, .pista:empty)::before {
+  content: ""; display: block; height: calc((var(--n) - 1) * var(--lh));
+  background: linear-gradient(transparent calc((var(--lh) - var(--bh)) / 2), var(--sk) 0 calc((var(--lh) + var(--bh)) / 2), transparent 0) 0 0 / 100% var(--lh) repeat-y;
+}
+body.cargando :is(#ola-titular, #ola-apoyo, .resumen:empty, .tarjeta header p:empty, .pista:empty)::after {
+  content: ""; display: block; width: 58%; height: var(--lh);
+  background: linear-gradient(transparent calc((var(--lh) - var(--bh)) / 2), var(--sk) 0 calc((var(--lh) + var(--bh)) / 2), transparent 0);
+}
+body.cargando #ola-titular { --lh: calc(1.08 * clamp(30px, 4.4vw, 56px)); --bh: calc(var(--lh) * 0.6); --n: 2; }
+body.cargando #ola-apoyo { --lh: 27px; --bh: 14px; --n: 2; }
+body.cargando .resumen:empty { --lh: 29.45px; --bh: 15px; --n: 2; }
+body.cargando #r-lepto { --n: 3; }
+body.cargando .pista:empty { --lh: 21px; --bh: 12px; }
+body.cargando .ola-dato strong { display: block; min-height: 1.05em; }
+body.cargando .ola-dato strong:empty::before { content: ""; display: block; width: 2.3em; height: 0.74em; margin-top: 0.15em; background: var(--sk); }
+
+/* Gráficos: barras verticales tenues (líneas y columnas) o filas (barras horizontales); sin datos que se puedan leer */
+body.cargando :is(#g-ola, #g-dengue-semana, #g-dengue-anual, #g-lepto-semana, #g-eda-semana, #g-camas-mes, #g-egresos,
+  #g-dengue-muertes, #g-lepto-comp, #g-eda-cambio, #g-camas-tipo, #g-camas-libres, #g-vacuna, #rk-lepto, #rk-eda,
+  #mapa-ola, #mapa-lepto, #mapa-eda, #mapa-distritos, #matriz, #t-distritos, #t-vacuna, #t-fuentes, #ley-ola, #ley-lepto, #ley-eda) { position: relative; }
+body.cargando :is(#g-ola, #g-dengue-semana, #g-dengue-anual, #g-lepto-semana, #g-eda-semana, #g-camas-mes, #g-egresos)::before { content: ""; position: absolute; inset: 0; background: var(--sk-v) center / 100% 100% no-repeat; }
+body.cargando :is(#g-dengue-muertes, #g-eda-cambio, #g-camas-libres, #g-vacuna, #rk-lepto, #rk-eda)::before { content: ""; position: absolute; inset: 0; background: var(--sk-h) center / 100% 100% no-repeat; }
+body.cargando :is(#g-lepto-comp, #g-camas-tipo)::before { content: ""; position: absolute; inset: 0; background: var(--sk-h10) center / 100% 100% no-repeat; }
+body.cargando #g-lepto-comp { height: 356px; }
+body.cargando #g-camas-tipo { height: 280px; }
+body.cargando #g-egresos { height: 342px; }
+body.cargando #g-dengue-muertes { height: 631px; }
+body.cargando #g-eda-cambio { height: 645px; }
+body.cargando #g-camas-libres { height: 592px; }
+body.cargando #g-vacuna { height: 594px; }
+body.cargando :is(#rk-lepto, #rk-eda) { height: 631px; }
+
+/* Mapas: un bloque del tamaño del mapa; la leyenda, una barra */
+body.cargando :is(#mapa-ola, #mapa-lepto, #mapa-eda)::before { content: ""; position: absolute; inset: 0; border-radius: 2px; background: var(--sk); }
+body.cargando :is(#mapa-lepto, #mapa-eda) { height: 600px; }
+body.cargando :is(#ley-ola, #ley-lepto, #ley-eda) { height: 21px; margin-top: 10px; }
+body.cargando :is(#ley-ola, #ley-lepto, #ley-eda)::before { content: ""; position: absolute; left: 50%; top: 4px; width: 240px; max-width: 55vw; height: 12px; transform: translateX(-50%); background: var(--sk); }
+body.cargando #mapa-distritos { min-height: 797px; }
+body.cargando #mapa-distritos::before { content: ""; display: block; height: 680px; border-radius: 2px; background: var(--sk); }
+body.cargando #mapa-distritos::after { content: ""; display: block; height: 14px; width: 70%; margin-top: 18px; background: linear-gradient(90deg, var(--sk) 0 22%, transparent 22% 30%, var(--sk) 30% 62%, transparent 62% 70%, var(--sk) 70%); }
+
+/* Tablas: encabezado y filas de líneas */
+body.cargando :is(#matriz, #t-distritos, #t-vacuna, #t-fuentes)::before, body.cargando :is(#matriz, #t-distritos, #t-vacuna, #t-fuentes)::after { content: ""; position: absolute; left: 0; right: 0; }
+body.cargando #matriz { min-height: 973px; overflow: hidden; }
+body.cargando #matriz::before { top: 0; height: 64px; background: linear-gradient(var(--sk), var(--sk)) 0 22px / 13% 20px no-repeat, linear-gradient(var(--sk), var(--sk)) 25% 22px / 9% 20px no-repeat, linear-gradient(var(--sk), var(--sk)) 38% 22px / 9% 20px no-repeat, linear-gradient(var(--sk), var(--sk)) 51% 22px / 9% 20px no-repeat, linear-gradient(var(--sk), var(--sk)) 64% 22px / 9% 20px no-repeat, linear-gradient(var(--sk), var(--sk)) 77% 22px / 9% 20px no-repeat, linear-gradient(var(--sk), var(--sk)) 90% 22px / 9% 20px no-repeat; }
+body.cargando #matriz::after {
+  top: 64px; bottom: 0;
+  background:
+    linear-gradient(transparent 9px, var(--sk) 9px 23px, transparent 23px) 0 0 / 14% 33px repeat-y,
+    linear-gradient(transparent 4px, var(--sk-2) 4px 29px, transparent 29px) 100% 0 / 74% 33px repeat-y;
+}
+body.cargando #t-distritos { height: 680px; overflow: hidden; }
+body.cargando #t-vacuna { min-height: 600px; overflow: hidden; }
+body.cargando #t-fuentes { min-height: 686px; overflow: hidden; }
+body.cargando :is(#t-distritos, #t-vacuna, #t-fuentes)::before { top: 0; height: 38px; background: var(--sk); }
+body.cargando :is(#t-distritos, #t-vacuna, #t-fuentes)::after { top: 38px; bottom: 0; }
+body.cargando #t-distritos::after {
+  background:
+    linear-gradient(transparent 10px, var(--sk) 10px 24px, transparent 24px) 12px 0 / 42% 56px repeat-y,
+    linear-gradient(transparent 31px, var(--sk) 31px 43px, transparent 43px) 12px 0 / 28% 56px repeat-y,
+    linear-gradient(transparent 10px, var(--sk) 10px 24px, transparent 24px) calc(100% - 12px) 0 / 12% 56px repeat-y;
+}
+body.cargando :is(#t-vacuna, #t-fuentes)::after {
+  background:
+    linear-gradient(transparent 13px, var(--sk) 13px 27px, transparent 27px) 12px 0 / 36% 40px repeat-y,
+    linear-gradient(transparent 13px, var(--sk) 13px 27px, transparent 27px) calc(100% - 12px) 0 / 28% 40px repeat-y;
+}
+body.cargando #t-fuentes::after {
+  background:
+    linear-gradient(transparent 20px, var(--sk) 20px 36px, transparent 36px) 12px 0 / 20% 64px repeat-y,
+    linear-gradient(transparent 20px, var(--sk) 20px 36px, transparent 36px) 36% 0 / 26% 64px repeat-y,
+    linear-gradient(transparent 20px, var(--sk) 20px 36px, transparent 36px) calc(100% - 12px) 0 / 22% 64px repeat-y;
+}
+
+/* Animación: pulso lento de opacidad (1,5 s) en todo lo que es esqueleto */
+body.cargando .sk-l, body.cargando .sk-caja, body.cargando .sk-aviso,
+body.cargando :is(#ola-titular, #ola-apoyo, .resumen:empty, .tarjeta header p:empty, .pista:empty, .ola-dato strong:empty, #g-ola, #g-dengue-semana, #g-dengue-anual, #g-lepto-semana, #g-eda-semana, #g-camas-mes, #g-egresos,
+  #g-dengue-muertes, #g-lepto-comp, #g-eda-cambio, #g-camas-tipo, #g-camas-libres, #g-vacuna, #rk-lepto, #rk-eda, #mapa-ola, #mapa-lepto, #mapa-eda, #mapa-distritos, #matriz, #t-distritos, #t-vacuna, #t-fuentes, #ley-ola, #ley-lepto, #ley-eda)::before,
+body.cargando :is(#ola-titular, #ola-apoyo, .resumen:empty, .tarjeta header p:empty, .pista:empty, #mapa-distritos, #matriz, #t-distritos, #t-vacuna, #t-fuentes)::after {
+  animation: sk-pulso 1.5s ease-in-out infinite;
+}
+
+/* Al cambiar de región en el mapa de distritos, la tabla espera al archivo con filas de líneas (el mapa tiene su propio velo) */
+.dist-grid.cargando-dist .tabla-caja { position: relative; overflow: hidden; }
+.dist-grid.cargando-dist .tabla-caja > * { visibility: hidden; }
+.dist-grid.cargando-dist .tabla-caja::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; background-color: var(--superficie);
+  background-image:
+    linear-gradient(var(--sk), var(--sk)),
+    linear-gradient(transparent 10px, var(--sk) 10px 24px, transparent 24px),
+    linear-gradient(transparent 31px, var(--sk) 31px 43px, transparent 43px),
+    linear-gradient(transparent 10px, var(--sk) 10px 24px, transparent 24px);
+  background-position: 0 0, 12px 38px, 12px 38px, calc(100% - 12px) 38px;
+  background-size: 100% 38px, 42% 56px, 28% 56px, 12% 56px;
+  background-repeat: no-repeat, repeat-y, repeat-y, repeat-y;
+  animation: sk-pulso 1.5s ease-in-out infinite;
+}
+
+/* Celular y pantallas angostas: los mismos alcances con las alturas que tienen ahí */
+@media (max-width: 1100px) {
+  body.cargando #t-distritos { height: 460px; }
+}
+@media (max-width: 900px) {
+  body.cargando :is(#mapa-lepto, #mapa-eda) { height: 480px; }
+  body.cargando :is(#rk-lepto, #rk-eda) { height: 726px; }
+  body.cargando #g-lepto-comp { height: 456px; }
+  body.cargando #g-camas-tipo { height: 388px; }
+  body.cargando #g-camas-libres { height: 736px; }
+  body.cargando #g-vacuna { height: 764px; }
+  body.cargando #g-dengue-muertes { height: 676px; }
+  body.cargando #matriz { min-height: 1022px; }
+  body.cargando #t-fuentes { min-height: 827px; }
+  body.cargando #t-edad-dengue { min-height: 933px; }
+  body.cargando #t-edad-lepto { min-height: 997px; }
+  body.cargando #t-edad-eda { min-height: 410px; }
+  body.cargando #t-fuentes::after { background-size: 20% 79px, 26% 79px, 22% 79px; }
+  .sk-aviso { height: 80px; }
+}
+@media (max-width: 720px) {
+  body.cargando #mapa-distritos { min-height: 596px; }
+  body.cargando #mapa-distritos::before { height: 500px; }
+}
+@media (max-width: 700px) {
+  body.cargando #k-dengue { min-height: 373px; }
+  body.cargando #k-lepto { min-height: 304px; }
+  body.cargando :is(#k-eda, #k-hospitales) { min-height: 283px; }
+  .sk-ficha { padding: 16px 18px 14px; }
+  .sk-ficha .f-nota { --alto: 20px; }
+  .sk-ficha .f-graf { --alto: 48px; --h: 40px; }
+  .sk-ficha .f-pie { --alto: 14px; }
+  .sk-kpi .k-val { --alto: 29px; --h: 22px; }
+  body.cargando .ola-dato strong { min-height: 1.05em; }
+}
+@media (min-width: 701px) {
+  body.cargando #k-dengue { min-height: 180px; }
+  body.cargando #k-lepto { min-height: 153px; }
+  body.cargando :is(#k-eda, #k-hospitales) { min-height: 132px; }
+}
+@media (max-width: 560px) {
+  body.cargando #ola-titular { --n: 3; }
+  body.cargando #ola-apoyo { --lh: 24px; --bh: 13px; --n: 4; }
+  body.cargando .resumen:empty { --lh: 24.8px; --bh: 13px; --n: 7; }
+  body.cargando #r-eda { --n: 4; }
+  body.cargando #r-lepto { --n: 7; }
+  body.cargando .tarjeta header p:empty { --n: 2; }
+}
+
+/* Pie y controles de la ola mientras carga */
+.sk-act { display: inline-block; width: 8em; height: 0.9em; vertical-align: -0.1em; background: var(--sk); }
+.boton-ola:disabled, #ola-rango:disabled { cursor: default; }
+.boton-ola:disabled { background: var(--sk); color: transparent; transform: none; }
+#ola-rango:disabled::-webkit-slider-runnable-track { background: var(--sk); }
+#ola-rango:disabled::-moz-range-track, #ola-rango:disabled::-moz-range-progress { background: var(--sk); }
+#ola-rango:disabled::-webkit-slider-thumb { background: var(--sk); box-shadow: none; transform: none; }
+#ola-rango:disabled::-moz-range-thumb { background: var(--sk); box-shadow: none; }
+body.cargando :is(.boton-ola, #ola-rango), body.cargando .sk-act { animation: sk-pulso 1.5s ease-in-out infinite; }
+
+/* Con ?region= en la URL (dengue): el esqueleto reserva el alto de la vista regional (valores de Piura; en otras regiones varía poco) */
+body.cargando.con-region #mapa-distritos { min-height: 857px; }
+body.cargando.con-region #t-edad-dengue { min-height: 807px; }
+body.cargando.con-region #g-dengue-muertes { height: 676px; }
+@media (max-width: 720px) {
+  body.cargando.con-region #mapa-distritos { min-height: 711px; }
+}
+@media (max-width: 900px) {
+  body.cargando.con-region #t-edad-dengue { min-height: 1107px; }
+}
+@media (max-width: 700px) {
+  body.cargando.con-region #k-dengue { min-height: 352px; }
+}
+@media (max-width: 560px) {
+  body.cargando.con-region #r-dengue { --n: 5; }
+}
+
+/* Sin movimiento: bloques quietos */
+@media (prefers-reduced-motion: reduce) {
+  body.cargando *, body.cargando *::before, body.cargando *::after, .dist-grid.cargando-dist .tabla-caja::before { animation: none !important; }
+}
