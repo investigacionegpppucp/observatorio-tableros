@@ -5,7 +5,7 @@
    siguen el orden de D.regiones (25 departamentos; Lima va entera).
    Patrón: un objeto `estado`, funciones para leer los datos y una sola render().
    Parámetros de URL: ?modulo=dengue &region=PIURA &ind=lepto &cama=uci &curva=corrido|acumulada &edad=cantidad &embed=1
-   Las muertes son solo confirmadas (dengue y leptospirosis); las de diarreas no se cuentan.
+   Las muertes son solo confirmadas (dengue y leptospirosis); las de EDA no se cuentan.
    ========================================================= */
 const MODULOS = ["panorama", "dengue", "lepto", "eda", "hospitales", "fuentes"];
 const NACIONAL = "NACIONAL";
@@ -94,7 +94,7 @@ const armarIndicadores = () => [
   { id: "dengue", corto: "Casos de dengue, 4 semanas, por 100 mil", color: COLOR.dengue, f: (r) => tasa(dengue(r).ult, r, 1e5), fmt: (v) => N(v, 1) },
   { id: "muertes", corto: "Muertes por dengue confirmadas", color: COLOR.dengue, f: (r) => dengue(r).muertes, fmt: (v) => N(v) },
   { id: "lepto", corto: "Leptospi­rosis, 2026, por 100 mil", color: COLOR.lepto, f: (r) => lepto(r).tasa, fmt: (v) => N(v, 1) },
-  { id: "eda", corto: "Diarreas, 4 semanas, por mil", color: COLOR.eda, f: (r) => tasa(eda(r).ult, r, 1e3), fmt: (v) => N(v, 1) },
+  { id: "eda", corto: "EDA, 4 semanas, por mil", color: COLOR.eda, f: (r) => tasa(eda(r).ult, r, 1e3), fmt: (v) => N(v, 1) },
   { id: "hosp", corto: "Camas de hospital libres", color: COLOR.azul, f: (r) => libres("hosp", r), fmt: (v) => P(v), inverso: true },
   { id: "uci", corto: "Camas UCI libres", color: COLOR.azul, f: (r) => libres("uci", r), fmt: (v) => P(v), inverso: true },
   { id: "vacuna", corto: "Vacuna dengue, 1.ª dosis", color: COLOR.azul, f: (r) => vacuna(r), fmt: (v) => P(v), inverso: true },
@@ -395,7 +395,7 @@ function fichas(r, d, l, e, v) {
     { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: N(cam), nota: `${fecha(D.camas.corte)}; ${N(uci)} en UCI.`,
       pie: esNac(r) ? "Máximo de cada mes de 2026." : `${N(uci)} de ${N(cam)} son UCI.`, graf: esNac(r) ? barrasMes(D.camas.picos, COLOR.azul) : barraSimple(cam ? uci / cam : 0, COLOR.azul) },
     { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${D.lepto.semana}: ${cambio(l.total, l.previo)}.`, graf: spark(lsem, COLOR.lepto) },
-    { modulo: "eda", c: COLOR.eda, et: "Episodios de diarrea", valor: N(e.total), nota: `A la semana ${D.eda.semana}: ${cambio(e.total, e.previo)}.`, graf: spark(e.s, COLOR.eda) },
+    { modulo: "eda", c: COLOR.eda, et: "Casos de EDA", valor: N(e.total), nota: `A la semana ${D.eda.semana}: ${cambio(e.total, e.previo)}.`, graf: spark(e.s, COLOR.eda) },
     { modulo: "hospitales", c: COLOR.azul, et: "Vacuna contra el dengue, 1.ª dosis", valor: v == null ? "Sin meta" : P(v), nota: v == null ? "El Minsa no fijó meta en esta región." : `${N(val(D.vacunas.dosis1, r))} de ${N(val(D.vacunas.meta, r))}, al ${fecha(D.vacunas.corte)}.`, graf: v == null ? "" : barraSimple(v, COLOR.azul) },
   ];
   $("#fichas").innerHTML = lista.map((f) => `<button type="button" class="ficha" data-modulo="${f.modulo}" style="--tema:${f.c}" aria-label="${f.et}: ${f.valor}. Ver el detalle">
@@ -527,7 +527,7 @@ function tabDengue() {
   columnasAnio("g-dengue-anual", [...q.anios, 2026], [...anual, d.total], COLOR.dengue, "Casos");
 }
 
-/* ---------- Casos por semana: un solo componente para dengue, leptospirosis y diarreas ----------
+/* ---------- Casos por semana: un solo componente para dengue, leptospirosis y EDA ----------
    Tres vistas que comparten las tres pestañas (estado.curva): un año sobre otro, de corrido (una barra por semana) y tasa acumulada.
    Cada tema declara: color, unidad, primer año de la vista de corrido, si la última semana es incompleta y de dónde salen sus datos.
    datos(r) devuelve { actual, anio(a), comparar: [{ a, color, pos }], corrido: [años], ultima, soloActual }. */
@@ -570,7 +570,7 @@ const CURVA = {
     }),
   },
   eda: {
-    id: "g-eda-semana", color: COLOR.eda, escala: ESCALA.eda, un: ["episodio", "episodios"], por: 1e3, incompleta: false, ceroComparar: false,
+    id: "g-eda-semana", color: COLOR.eda, escala: ESCALA.eda, un: ["caso de EDA", "casos de EDA"], por: 1e3, incompleta: false, ceroComparar: false,
     datos: (r) => {
       const anios = [2021, 2022, 2023, 2024, 2025, 2026].filter((a) => edaAnio(a, r));
       return { actual: edaAnio(2026, r), anio: (a) => edaAnio(a, r), ultima: D.eda.semana,
@@ -578,9 +578,9 @@ const CURVA = {
         corrido: anios.filter((a) => a < 2026) };
     },
     textos: (d) => ({
-      comparar: ["Episodios de diarrea por semana", "Enfermedad diarreica aguda (EDA). 2026 frente a 2023, 2024 y 2025. Una persona puede tener más de un episodio. El eje no empieza en cero.", `La semana ${d.ultima} todavía puede subir por notificaciones atrasadas.`],
-      corrido: [`Episodios de diarrea por semana desde ${CORRIDO}`, "Todas las semanas seguidas, una después de otra. Una persona puede tener más de un episodio. Los números marcan el pico de los años con más episodios.", `La semana ${d.ultima} todavía puede subir por notificaciones atrasadas.`],
-      acumulada: ["Tasa acumulada de diarreas", "Episodios por mil habitantes, sumados desde la semana 1 de cada año. Enfermedad diarreica aguda (EDA).", AVISO_POB],
+      comparar: ["Casos de EDA por semana", "2026 frente a 2023, 2024 y 2025. Una persona puede tener más de un caso. El eje no empieza en cero.", `La semana ${d.ultima} todavía puede subir por notificaciones atrasadas.`],
+      corrido: [`Casos de EDA por semana desde ${CORRIDO}`, "Todas las semanas seguidas, una después de otra. Una persona puede tener más de un caso. Los números marcan el pico de los años con más casos.", `La semana ${d.ultima} todavía puede subir por notificaciones atrasadas.`],
+      acumulada: ["Tasa acumulada de EDA", "Casos de EDA por mil habitantes, sumados desde la semana 1 de cada año.", AVISO_POB],
     }),
   },
 };
@@ -615,7 +615,7 @@ function curva(tema) {
   ], { parcial: c.incompleta, rotular: true, acumulado: v === "acumulada", cero: v === "acumulada" || c.ceroComparar });
 }
 
-/* ---------- Etapa de vida: el mismo componente para dengue, leptospirosis y diarreas ----------
+/* ---------- Etapa de vida: el mismo componente para dengue, leptospirosis y EDA ----------
    Dos formas (estado.edad): «Porcentaje» (barras apiladas al 100 %, una fila por población, más un segundo gráfico que responde
    qué etapa pesa más) y «Cantidad» (barras con los números). Cada pestaña arma sus datos (etapasDengue, etapasLepto, etapasEda)
    y etapas() los dibuja. c = { etapas, colores, filas, lectura, vacio, pocos, subP, subC, nota, segundo, cantidad }. */
@@ -789,14 +789,14 @@ function etapasLepto(r) {
 function etapasEda(r) {
   const ed = D.eda.edades, regional = !esNac(r), nombres = ed.grupos, peru = nombres.map((_, i) => sumaCol(ed.regiones, i)), reg = regional ? ed.regiones[r] : peru;
   const lug = NOMBRE.get(r), frases = ["los menores de 5 años", "las personas de 5 años a más"];
-  const c = { titulo: "Episodios de diarrea por edad", grupo: "Cada grupo", etapas: nombres, colores: tonosEdad("eda", 2), color: COLOR.eda, unidad: "episodios", vacio: !suma(reg), pocos: regional && suma(reg) > 0 && suma(reg) < POCOS,
-    filas: regional ? [{ nombre: `Episodios en ${lug}`, v: reg }, { nombre: "Episodios en el Perú", v: peru }] : [{ nombre: "Episodios", v: peru }],
-    subP: `Episodios acumulados de 2026 a la semana ${ed.semana}. Cada fila suma 100 %.`, subC: `Episodios acumulados de 2026 a la semana ${ed.semana}.`, nota: "Una persona puede tener más de un episodio." };
-  c.lectura = c.vacio ? `${lug} no tiene episodios a la semana ${ed.semana}.`
-    : c.pocos ? `${lug} tiene solo ${casos(suma(reg), "episodio", "episodios")}: son pocos para comparar porcentajes, por eso se muestran las cantidades.`
-    : !regional ? `${mayus(frases[0])} son el <strong>${N(pct(peru[0], suma(peru)), 1)} %</strong> de los episodios de diarrea.` : lecRegion(reg, peru, lug, "los episodios", frases);
-  c.segundo = regional ? () => frenteAlPeru("eda", c, reg, peru, lug, COLOR.eda, "los episodios") : null;
-  c.cantidad = [{ sufijo: "", sub: regional ? `Episodios en ${lug}` : "Episodios en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: reg[i] })), nombre: "Episodios" },
+  const c = { titulo: "Casos de EDA por edad", grupo: "Cada grupo", etapas: nombres, colores: tonosEdad("eda", 2), color: COLOR.eda, unidad: "casos de EDA", vacio: !suma(reg), pocos: regional && suma(reg) > 0 && suma(reg) < POCOS,
+    filas: regional ? [{ nombre: `Casos de EDA en ${lug}`, v: reg }, { nombre: "Casos de EDA en el Perú", v: peru }] : [{ nombre: "Casos de EDA", v: peru }],
+    subP: `Casos de EDA acumulados de 2026 a la semana ${ed.semana}. Cada fila suma 100 %.`, subC: `Casos de EDA acumulados de 2026 a la semana ${ed.semana}.`, nota: "Una persona puede tener más de un caso." };
+  c.lectura = c.vacio ? `${lug} no tiene casos de EDA a la semana ${ed.semana}.`
+    : c.pocos ? `${lug} tiene solo ${casos(suma(reg), "caso de EDA", "casos de EDA")}: son pocos para comparar porcentajes, por eso se muestran las cantidades.`
+    : !regional ? `${mayus(frases[0])} son el <strong>${N(pct(peru[0], suma(peru)), 1)} %</strong> de los casos de EDA.` : lecRegion(reg, peru, lug, "los casos de EDA", frases);
+  c.segundo = regional ? () => frenteAlPeru("eda", c, reg, peru, lug, COLOR.eda, "los casos de EDA") : null;
+  c.cantidad = [{ sufijo: "", sub: regional ? `Casos de EDA en ${lug}` : "Casos de EDA en el Perú", items: nombres.map((n, i) => ({ clave: n, etiqueta: n, valor: reg[i] })), nombre: "Casos de EDA" },
     { sufijo: "-m", sub: "", items: null }];
   return c;
 }
@@ -868,13 +868,13 @@ function tabEda() {
   const c = REG.map((x) => ({ r: x, v: eda(x).total / eda(x).previo - 1 })).sort((a, b) => b.v - a.v);
   const porMil = (x) => tasa(eda(x).total, x, 1e3);
   const puesto = [...REG].sort((a, b) => porMil(b) - porMil(a)).indexOf(r) + 1;
-  $("#r-eda").innerHTML = `A la semana ${q.semana}, ${lugar(r)} registra <strong>${casos(e.total, "episodio", "episodios")}</strong> de diarrea aguda: ${cambio(e.total, e.previo)}. ` +
+  $("#r-eda").innerHTML = `A la semana ${q.semana}, ${lugar(r)} registra <strong>${casos(e.total, "caso de EDA", "casos de EDA")}</strong>: ${cambio(e.total, e.previo)}. ` +
     (esNac(r) ? `El mayor aumento está en <strong>${NOMBRE.get(c[0].r)}</strong>, con ${cambio(eda(c[0].r).total, eda(c[0].r).previo)}.` : "");
   kpis("#k-eda", [
-    ["Episodios en 2026", N(e.total), `${N(e.previo)} en 2025, a la misma semana`],
-    [`Episodios en las semanas ${q.semana - 3} a ${q.semana}`, N(e.ult), `${N(ult4(e.p, q.semana))} en las mismas semanas de 2025`],
-    ...(esNac(r) ? [["Hospitalizaciones", N(n.hosp), `${N(n.hosp_previo)} en 2025, a la misma semana`]] : [["Puesto entre las regiones", `${puesto} de ${REG.length}`, "En episodios por mil habitantes, de mayor a menor"]]),
-    ["Episodios por mil habitantes", N(porMil(r), 1), esNac(r) ? `A la semana ${q.semana}` : `Perú: ${N(porMil(NACIONAL), 1)}`],
+    ["Casos de EDA en 2026", N(e.total), `${N(e.previo)} en 2025, a la misma semana`],
+    [`Casos en las semanas ${q.semana - 3} a ${q.semana}`, N(e.ult), `${N(ult4(e.p, q.semana))} en las mismas semanas de 2025`],
+    ...(esNac(r) ? [["Hospitalizaciones", N(n.hosp), `${N(n.hosp_previo)} en 2025, a la misma semana`]] : [["Puesto entre las regiones", `${puesto} de ${REG.length}`, "En casos de EDA por mil habitantes, de mayor a menor"]]),
+    ["Casos de EDA por mil habitantes", N(porMil(r), 1), esNac(r) ? `A la semana ${q.semana}` : `Perú: ${N(porMil(NACIONAL), 1)}`],
   ]);
   curva("eda");
   etapas("eda", etapasEda(r));
@@ -893,7 +893,7 @@ function tabEda() {
   }, true);
   g.off("click"); g.on("click", (p) => elegir(c[p.dataIndex].r));
   pintarMapa("mapa-eda", "ley-eda", porMil, (v) => N(v, 1), ESCALA.eda);
-  ranking("rk-eda", porMil, (v) => N(v, 1), "Episodios de diarrea por mil habitantes", COLOR.eda);
+  ranking("rk-eda", porMil, (v) => N(v, 1), "Casos de EDA por mil habitantes", COLOR.eda);
 }
 
 function tabHospitales() {
@@ -931,7 +931,7 @@ function tabFuentes() {
     ["Sala de metaxénicas", `${C}shiny_metaxenicas_web/`, "Casos de dengue por etapa de vida en cada región", `semana ${D.dengue.edades_region.semana}`, "Semanal", "Descarga automática"],
     ["Sala semanal de leptospirosis", `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE${D.lepto.semana}/leptospirosis.pdf`, "Leptospirosis: casos", `semana ${D.lepto.semana}`, "Semanal", "Lectura del PDF"],
     ["Sala de zoonosis", `${C}shiny_zoonosis_web/`, "Muertes por leptospirosis confirmadas; casos y muertes confirmadas por etapa de vida", `semana ${D.lepto.muertes.semana}`, "Semanal", "Lectura en pantalla"],
-    ["Sala de EDA", `${C}shiny_eda_web/`, "Episodios de diarrea por semana desde 2021, por región y por edad; hospitalizaciones", `semana ${D.eda.semana}`, "Semanal", "Descarga automática"],
+    ["Sala de EDA", `${C}shiny_eda_web/`, "Casos de EDA por semana desde 2021, por región y por edad; hospitalizaciones", `semana ${D.eda.semana}`, "Semanal", "Descarga automática"],
     ["Camas ocupadas por dengue", "https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjR9", "Camas con pacientes de dengue, por tipo y región", fecha(D.camas.corte), "Diaria", "Lectura en pantalla"],
     ["Disponibilidad de camas", `${R}?op=3&niv=3&tbl=1`, "Camas totales y libres, vista «Lluvias»", fecha(D.camas.corte_libres), "Diaria", "Lectura en pantalla"],
     ["Egresos hospitalarios", `${R}?op=3&niv=3&tbl=4`, "Altas por diagnóstico", fecha(D.egresos.corte), "Mensual", "Lectura en pantalla"],
@@ -946,7 +946,7 @@ function tabFuentes() {
     return Date.UTC(+x, 11, 31) / 864e5;
   };
   $("#t-fuentes").innerHTML = `<table class="tabla"><thead><tr><th>Tablero del Minsa</th><th>Qué aporta</th><th>Corte usado</th><th>Se actualiza</th><th>Cómo llega aquí</th></tr></thead><tbody>${filas.map((f) => `<tr><td><a href="${Obs.escapar(f[1])}" target="_blank" rel="noopener">${f[0]}</a></td>${f.slice(2).map((x, i) => `<td${i === 1 ? ` data-v="${dia(x)}"` : i === 2 ? ` data-v="${FREC.indexOf(x)}"` : ""}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>
-    <p class="pista">Las muertes por dengue y por leptospirosis son solo las confirmadas. Las de diarreas (EDA) no se muestran porque el Minsa las tiene en investigación. Límites distritales: INEI 2025.</p>`;
+    <p class="pista">Las muertes por dengue y por leptospirosis son solo las confirmadas. Las muertes por EDA no se muestran porque el Minsa las tiene en investigación. Límites distritales: INEI 2025.</p>`;
   ordenable("t-fuentes");
 }
 
@@ -1019,7 +1019,7 @@ const arrancar = async () => {
   };
   armarTarjetaEdad("dengue", "Casos y muertes confirmadas por etapa de vida");
   armarTarjetaEdad("lepto", "Casos y muertes confirmadas por etapa de vida");
-  armarTarjetaEdad("eda", "Episodios de diarrea por edad");
+  armarTarjetaEdad("eda", "Casos de EDA por edad");
   document.querySelectorAll(".c-curva").forEach((g) => { g.onclick = (e) => { const b = e.target.closest("[data-curva]"); if (b) { estado.curva = b.dataset.curva; curva(estado.modulo); escribirURL(); } }; });
   document.querySelectorAll(".c-edad").forEach((g) => { g.onclick = (e) => { const b = e.target.closest("[data-edad]"); if (b && !b.disabled) cambiar({ edad: b.dataset.edad }); }; });
   $("#c-cama").onclick = (e) => { if (e.target.dataset.cama) cambiar({ cama: e.target.dataset.cama }); };

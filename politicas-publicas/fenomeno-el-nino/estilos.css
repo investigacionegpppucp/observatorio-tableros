@@ -195,7 +195,7 @@
 /* Casos por semana: al cambiar de vista el gráfico entra con un fundido */
 .grafico.cambia, #m-dengue .cambia, .edad-cols .cambia { animation: aparece 0.3s ease-out; }
 
-/* ---------- Etapa de vida: porcentaje y cantidad, dengue, leptospirosis y diarreas ---------- */
+/* ---------- Etapa de vida: porcentaje y cantidad, dengue, leptospirosis y EDA ---------- */
 .edad-cols { display: block; }
 .edad-cols .controles { margin-top: 14px; }
 .edad-cols .lectura { margin-top: 12px; }
@@ -433,3 +433,6 @@ body.cargando.con-region #g-dengue-muertes { height: 676px; }
 @media (prefers-reduced-motion: reduce) {
   body.cargando *, body.cargando *::before, body.cargando *::after, .dist-grid.cargando-dist .tabla-caja::before { animation: none !important; }
 }
+
+.definicion { max-width: 80ch; margin: 8px 0 16px; font-size: 15px; line-height: 1.5; color: var(--texto-suave); }
+.definicion strong { color: inherit; }

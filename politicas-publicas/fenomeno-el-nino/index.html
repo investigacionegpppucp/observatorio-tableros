@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=44f5fb1">
-  <link rel="stylesheet" href="../../comun/tema.css?v=44f5fb1">
-  <link rel="stylesheet" href="../../comun/estilos.css?v=44f5fb1">
-  <link rel="stylesheet" href="mapa-distritos.css?v=44f5fb1">
-  <link rel="stylesheet" href="estilos.css?v=44f5fb1">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=d54c85f">
+  <link rel="stylesheet" href="../../comun/tema.css?v=d54c85f">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=d54c85f">
+  <link rel="stylesheet" href="mapa-distritos.css?v=d54c85f">
+  <link rel="stylesheet" href="estilos.css?v=d54c85f">
 </head>
 <body class="cargando">
   <!-- Antes de pintar: el modo incrustado oculta la cabecera desde el primer cuadro (así no salta el diseño al cargar el JS) -->
@@ -22,7 +22,7 @@
     <div class="cabecera-interior">
       <div>
         <h1>Fenómeno El Niño: sala de salud</h1>
-        <p class="subtitulo">Dengue, leptospirosis, diarreas, camas y vacunas: lo que el Minsa publica en tableros separados, reunido en un solo lugar.</p>
+        <p class="subtitulo">Seguimiento semanal de los efectos del Fenómeno El Niño en la salud: dengue, leptospirosis, enfermedad diarreica aguda (EDA), camas hospitalarias y vacunación, por región.</p>
       </div>
     </div>
   </header>
@@ -39,7 +39,7 @@
     <button role="tab" id="tab-panorama" aria-controls="m-panorama" aria-selected="true" data-modulo="panorama">Panorama</button>
     <button role="tab" id="tab-dengue" aria-controls="m-dengue" data-modulo="dengue">Dengue</button>
     <button role="tab" id="tab-lepto" aria-controls="m-lepto" data-modulo="lepto">Leptospirosis</button>
-    <button role="tab" id="tab-eda" aria-controls="m-eda" data-modulo="eda">Diarreas (EDA)</button>
+    <button role="tab" id="tab-eda" aria-controls="m-eda" data-modulo="eda">EDA</button>
     <button role="tab" id="tab-hospitales" aria-controls="m-hospitales" data-modulo="hospitales">Hospitales y vacunas</button>
     <button role="tab" id="tab-fuentes" aria-controls="m-fuentes" data-modulo="fuentes">Fuentes</button>
   </nav>
@@ -137,21 +137,22 @@
 
     <section class="modulo" id="m-eda" role="tabpanel" aria-labelledby="tab-eda" hidden>
       <p class="resumen" id="r-eda" aria-live="polite"></p>
+      <p class="definicion"><strong>EDA</strong> es la enfermedad diarreica aguda: tres o más deposiciones líquidas o semilíquidas en 24 horas, por menos de 14 días. Una persona puede tener más de un caso en el año, así que los casos no son personas.</p>
       <div class="kpis kpis-4" id="k-eda"><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div><div class="sk-ph kpi sk-kpi" aria-hidden="true"><i class="sk-l k-et"></i><i class="sk-l k-val"></i><i class="sk-l k-pie"></i></div></div>
       <article class="tarjeta">
-        <header><h3 id="t-curva-eda">Episodios de diarrea por semana</h3><p id="sub-curva-eda"></p></header>
-        <div class="controles"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de episodios de diarrea por semana" id="c-curva-eda"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, episodios de diarrea por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2021, una barra por semana">De corrido desde 2021</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de episodios de diarrea por mil habitantes">Tasa acumulada</button></div></div>
+        <header><h3 id="t-curva-eda">Casos de EDA por semana</h3><p id="sub-curva-eda"></p></header>
+        <div class="controles"><div class="segmentado claro c-curva" role="group" aria-label="Vista del gráfico de casos de EDA por semana" id="c-curva-eda"><button type="button" data-curva="comparar" aria-pressed="true" aria-label="Comparar años, casos de EDA por semana">Comparar años</button><button type="button" data-curva="corrido" aria-pressed="false" aria-label="De corrido desde 2021, una barra por semana">De corrido desde 2021</button><button type="button" data-curva="acumulada" aria-pressed="false" aria-label="Tasa acumulada de casos de EDA por mil habitantes">Tasa acumulada</button></div></div>
         <div id="g-eda-semana" class="grafico alto"></div>
         <p class="aviso" id="a-eda" hidden></p>
         <p class="sk-ph sk-aviso" aria-hidden="true"></p>
       </article>
       <article class="tarjeta ancha" id="t-edad-eda"><div class="sk-ph sk-edad" aria-hidden="true"><i class="sk-l" style="--alto:28px;--h:20px;--w:64%"></i><i class="sk-l" style="--alto:22px;--h:13px;--w:82%"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:96%;margin-top:12px"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:58%"></i><i class="sk-l" style="--alto:46px;--h:44px;--w:300px;margin-top:14px"></i><span class="sk-caja"></span></div></article>
       <article class="tarjeta">
-        <header><h3>Cambio frente a 2025</h3><p>Episodios acumulados a la misma semana.</p></header>
+        <header><h3>Cambio frente a 2025</h3><p>Casos de EDA acumulados a la misma semana.</p></header>
         <div id="g-eda-cambio" class="grafico"></div>
       </article>
       <article class="tarjeta">
-        <header><h3>Episodios por cada mil habitantes</h3><p>Acumulado de 2026.</p></header>
+        <header><h3>Casos de EDA por cada mil habitantes</h3><p>Acumulado de 2026.</p></header>
         <div class="mapa-y-tabla"><div><div id="mapa-eda"></div><div id="ley-eda"></div></div><div id="rk-eda"></div></div>
       </article>
     </section>
@@ -210,20 +211,20 @@
 
   <footer class="pie">
     <p><strong>Fuentes:</strong> Ministerio de Salud: Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (salas de dengue, zoonosis y EDA, y datos abiertos de vigilancia 2000-2025) y REUNIS (camas, egresos y vacunación). Cálculos del Observatorio.</p>
-    <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue y por leptospirosis son solo las confirmadas; las de diarreas (EDA) no se muestran porque el Minsa las tiene en investigación. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población implícita en las incidencias del CDC. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
+    <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue y por leptospirosis son solo las confirmadas; las muertes por EDA no se muestran porque el Minsa las tiene en investigación. Enfermedad diarreica aguda (EDA): tres o más deposiciones líquidas o semilíquidas en 24 horas, por menos de 14 días. Una persona puede tener más de un caso de EDA en el año, así que los casos no son personas. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población implícita en las incidencias del CDC. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
     <p><strong>Mapas:</strong> límites regionales del Observatorio; límites distritales: INEI 2025.</p>
     <p>Dato más reciente: <span id="actualizado"><span class="sk-ph sk-act" aria-hidden="true"></span></span>.</p>
     <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
   </footer>
 
-  <script src="../../comun/lib/echarts-5.6.0.min.js?v=44f5fb1"></script>
-  <script src="../../comun/lib/leaflet-1.9.4.js?v=44f5fb1"></script>
-  <script src="../../comun/config.js?v=44f5fb1"></script>
-  <script src="../../comun/base.js?v=44f5fb1"></script>
-  <script src="../../comun/graficos.js?v=44f5fb1"></script>
-  <script src="../../comun/mapa.js?v=44f5fb1"></script>
-  <script src="../../comun/filtros.js?v=44f5fb1"></script>
-  <script src="mapa-distritos.js?v=44f5fb1"></script>
-  <script src="tablero.js?v=44f5fb1"></script>
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=d54c85f"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=d54c85f"></script>
+  <script src="../../comun/config.js?v=d54c85f"></script>
+  <script src="../../comun/base.js?v=d54c85f"></script>
+  <script src="../../comun/graficos.js?v=d54c85f"></script>
+  <script src="../../comun/mapa.js?v=d54c85f"></script>
+  <script src="../../comun/filtros.js?v=d54c85f"></script>
+  <script src="mapa-distritos.js?v=d54c85f"></script>
+  <script src="tablero.js?v=d54c85f"></script>
 </body>
 </html>
