@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=0d2990b">
-  <link rel="stylesheet" href="../../comun/tema.css?v=0d2990b">
-  <link rel="stylesheet" href="../../comun/estilos.css?v=0d2990b">
-  <link rel="stylesheet" href="mapa-distritos.css?v=0d2990b">
-  <link rel="stylesheet" href="estilos.css?v=0d2990b">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=1cfcb76">
+  <link rel="stylesheet" href="../../comun/tema.css?v=1cfcb76">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=1cfcb76">
+  <link rel="stylesheet" href="mapa-distritos.css?v=1cfcb76">
+  <link rel="stylesheet" href="estilos.css?v=1cfcb76">
 </head>
 <body class="cargando">
   <!-- Antes de pintar: el modo incrustado oculta la cabecera desde el primer cuadro (así no salta el diseño al cargar el JS) -->
@@ -22,7 +22,7 @@
     <div class="cabecera-interior">
       <div>
         <h1>Fenómeno El Niño: sala de salud</h1>
-        <p class="subtitulo">Seguimiento semanal de los efectos del Fenómeno El Niño en la salud: dengue, leptospirosis, enfermedad diarreica aguda (EDA), camas hospitalarias y vacunación, por región.</p>
+        <p class="subtitulo">Seguimiento de los efectos del Fenómeno El Niño en la salud: dengue, leptospirosis, enfermedad diarreica aguda (EDA), camas hospitalarias y vacunación, por región.</p>
       </div>
     </div>
   </header>
@@ -70,8 +70,8 @@
           </button>
           <div class="ola-barra">
             <label class="sr" for="ola-rango">Semana epidemiológica</label>
-            <input type="range" id="ola-rango" min="1" max="47" step="1" value="47" disabled>
-            <span class="ola-lim"><span>Semana 1</span><span id="ola-lim-fin">Semana 47</span></span>
+            <input type="range" id="ola-rango" min="1" max="1" step="1" value="1" disabled>
+            <span class="ola-lim"><span>Semana 1</span><span id="ola-lim-fin"></span></span>
           </div>
         </div>
       </article>
@@ -126,11 +126,11 @@
       </article>
       <article class="tarjeta ancha" id="t-edad-lepto"><div class="sk-ph sk-edad" aria-hidden="true"><i class="sk-l" style="--alto:28px;--h:20px;--w:64%"></i><i class="sk-l" style="--alto:22px;--h:13px;--w:82%"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:96%;margin-top:12px"></i><i class="sk-l" style="--alto:26px;--h:14px;--w:58%"></i><i class="sk-l" style="--alto:46px;--h:44px;--w:300px;margin-top:14px"></i><span class="sk-caja"></span></div></article>
       <article class="tarjeta">
-        <header><h3>Casos por cada 100 mil habitantes</h3><p>Acumulado de 2026, confirmados y probables.</p></header>
+        <header><h3>Casos por cada 100 mil habitantes</h3><p id="sub-mapa-lepto"></p></header>
         <div class="mapa-y-tabla"><div><div id="mapa-lepto"></div><div id="ley-lepto"></div></div><div id="rk-lepto"></div></div>
       </article>
       <article class="tarjeta">
-        <header><h3>Casos frente a 2025</h3><p>Barra: 2026. Línea vertical: 2025, a la misma semana. Diez regiones con más casos.</p></header>
+        <header><h3>Casos frente a 2025</h3><p id="sub-lepto-comp"></p></header>
         <div id="g-lepto-comp" class="grafico"></div>
       </article>
     </section>
@@ -166,7 +166,7 @@
           <div id="g-camas-tipo" class="grafico"></div>
         </article>
         <article class="tarjeta">
-          <header><h3>Máximo de camas ocupadas por dengue en cada mes</h3><p>Dato nacional, 2026. Diciembre es parcial.</p></header>
+          <header><h3>Máximo de camas ocupadas por dengue en cada mes</h3><p id="p-camas-mes"></p></header>
           <div id="g-camas-mes" class="grafico bajo"></div>
         </article>
       </div>
@@ -210,21 +210,21 @@
   </script>
 
   <footer class="pie">
-    <p><strong>Fuentes:</strong> Ministerio de Salud: Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (salas de dengue, zoonosis y EDA, y datos abiertos de vigilancia 2000-2025) y REUNIS (camas, egresos y vacunación). Cálculos del Observatorio.</p>
+    <p><strong>Fuentes:</strong> Ministerio de Salud: Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (salas de dengue, leptospirosis, zoonosis y EDA, y datos abiertos de vigilancia 2000-2025) y REUNIS (camas, egresos y vacunación). Cálculos del Observatorio.</p>
     <p><strong>Notas:</strong> los casos de dengue y leptospirosis suman confirmados y probables. Las muertes por dengue y por leptospirosis son solo las confirmadas; las muertes por EDA no se muestran porque el Minsa las tiene en investigación. Enfermedad diarreica aguda (EDA): tres o más deposiciones líquidas o semilíquidas en 24 horas, por menos de 14 días. Una persona puede tener más de un caso de EDA en el año, así que los casos no son personas. Lima reúne Lima Metropolitana y Lima Provincias. Las tasas usan la población estimada por el Minsa (REUNIS) para cada año. Las últimas semanas aumentan cuando llegan notificaciones atrasadas. La coincidencia con las lluvias no demuestra que El Niño sea la causa.</p>
     <p><strong>Mapas:</strong> límites regionales del Observatorio; límites distritales: INEI 2025.</p>
     <p>Dato más reciente: <span id="actualizado"><span class="sk-ph sk-act" aria-hidden="true"></span></span>.</p>
     <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
   </footer>
 
-  <script src="../../comun/lib/echarts-5.6.0.min.js?v=0d2990b"></script>
-  <script src="../../comun/lib/leaflet-1.9.4.js?v=0d2990b"></script>
-  <script src="../../comun/config.js?v=0d2990b"></script>
-  <script src="../../comun/base.js?v=0d2990b"></script>
-  <script src="../../comun/graficos.js?v=0d2990b"></script>
-  <script src="../../comun/mapa.js?v=0d2990b"></script>
-  <script src="../../comun/filtros.js?v=0d2990b"></script>
-  <script src="mapa-distritos.js?v=0d2990b"></script>
-  <script src="tablero.js?v=0d2990b"></script>
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=1cfcb76"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=1cfcb76"></script>
+  <script src="../../comun/config.js?v=1cfcb76"></script>
+  <script src="../../comun/base.js?v=1cfcb76"></script>
+  <script src="../../comun/graficos.js?v=1cfcb76"></script>
+  <script src="../../comun/mapa.js?v=1cfcb76"></script>
+  <script src="../../comun/filtros.js?v=1cfcb76"></script>
+  <script src="mapa-distritos.js?v=1cfcb76"></script>
+  <script src="tablero.js?v=1cfcb76"></script>
 </body>
 </html>

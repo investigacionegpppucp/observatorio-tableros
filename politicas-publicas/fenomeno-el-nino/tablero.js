@@ -22,7 +22,7 @@ const ESCALA = {
 const CORRIDO = 2021;      // primer año de la vista de corrido
 const ANIO = { 2017: "#008768", 2023: "#0a7bc2", 2024: "#7f32c8", 2025: "#99b3b3" };
 
-let D, GEO, REG, NOMBRE, IND, SC;   // SC: última semana completa de dengue
+let D, GEO, REG, NOMBRE, IND, SC, SL;   // SC: última semana completa de dengue; SL: la de leptospirosis, hasta la que se compara con 2025
 let mapaDist = null, distSel = null, DIST = [];
 const mapas = {};
 const $ = (s) => document.querySelector(s);
@@ -86,7 +86,12 @@ const eda = (r) => {
   const s = esNac(r) ? D.eda.nacional[2026] : D.eda.s2026[r], p = esNac(r) ? D.eda.nacional[2025] : D.eda.s2025[r];
   return { s, p, total: suma(s), previo: hasta(p, D.eda.semana), ult: ult4(s, D.eda.semana) };
 };
-const lepto = (r) => ({ total: val(D.lepto.casos, r), previo: val(D.lepto.previo, r), conf: val(D.lepto.confirmados, r), tasa: esNac(r) ? D.lepto.nac.incidencia : D.lepto.incidencia[REG.indexOf(r)] });
+// total: al corte (con la última semana, incompleta). alaSE y previo: 2026 y 2025 hasta la misma semana (SL), para comparar.
+const lepto = (r) => {
+  const s = esNac(r) ? D.lepto.nacional[2026] : D.lepto.semanal[r];
+  return { s, total: val(D.lepto.casos, r), alaSE: hasta(s, SL), previo: val(D.lepto.previo, r), conf: val(D.lepto.confirmados, r), muertes: val(D.lepto.muertes, r),
+    tasa: esNac(r) ? D.lepto.nac.incidencia : D.lepto.incidencia[REG.indexOf(r)] };
+};
 const libres = (tipo, r) => (val(D.camas[tipo], r) ? val(D.camas[`${tipo}_libres`], r) / val(D.camas[tipo], r) : null);
 const vacuna = (r, d = "dosis1") => (val(D.vacunas.meta, r) ? val(D.vacunas[d], r) / val(D.vacunas.meta, r) : null);
 
@@ -386,7 +391,6 @@ function olaJugar() {
 function fichas(r, d, l, e, v) {
   const cam = val(D.camas.dengue.total, r), uci = val(D.camas.dengue.uci, r);
   const mTot = suma(D.dengue.muertes), mTop = D.dengue.muertes.indexOf(Math.max(...D.dengue.muertes));
-  const lsem = esNac(r) ? D.lepto.nacional[2026] : D.lepto.semanal[r];
   const fichaMuertes = esNac(r)
     ? { pie: `${NOMBRE.get(REG[mTop])} concentra ${N(D.dengue.muertes[mTop])}.`, graf: barraSimple(D.dengue.muertes[mTop] / mTot, COLOR.dengue) }
     : { pie: `${N(d.muertes)} de ${N(mTot)} en todo el país.`, graf: barraSimple(d.muertes / mTot, COLOR.dengue) };
@@ -395,7 +399,7 @@ function fichas(r, d, l, e, v) {
     { modulo: "dengue", c: COLOR.dengue, et: "Muertes por dengue", valor: N(d.muertes), nota: "Solo confirmadas.", pie: fichaMuertes.pie, graf: fichaMuertes.graf },
     { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: N(cam), nota: `${fecha(D.camas.corte)}; ${N(uci)} en UCI.`,
       pie: esNac(r) ? "Máximo de cada mes de 2026." : `${N(uci)} de ${N(cam)} son UCI.`, graf: esNac(r) ? barrasMes(D.camas.picos, COLOR.azul) : barraSimple(cam ? uci / cam : 0, COLOR.azul) },
-    { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${D.lepto.semana}: ${cambio(l.total, l.previo)}.`, graf: spark(lsem, COLOR.lepto) },
+    { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${SL}, ${cambio(l.alaSE, l.previo)}.`, graf: spark(l.s.slice(0, D.lepto.semana - 1), COLOR.lepto) },
     { modulo: "eda", c: COLOR.eda, et: "Casos de EDA", valor: N(e.total), nota: `A la semana ${D.eda.semana}: ${cambio(e.total, e.previo)}.`, graf: spark(e.s, COLOR.eda) },
     { modulo: "hospitales", c: COLOR.azul, et: "Vacuna contra el dengue, 1.ª dosis", valor: v == null ? "Sin meta" : P(v), nota: v == null ? "El Minsa no fijó meta en esta región." : `${N(val(D.vacunas.dosis1, r))} de ${N(val(D.vacunas.meta, r))}, al ${fecha(D.vacunas.corte)}.`, graf: v == null ? "" : barraSimple(v, COLOR.azul) },
   ];
@@ -555,17 +559,17 @@ const CURVA = {
     id: "g-lepto-semana", color: COLOR.lepto, escala: ESCALA.lepto, un: ["caso", "casos"], por: 1e5, incompleta: true, ceroComparar: true,
     datos: (r) => {
       const q = D.lepto, nac = esNac(r);
-      return { actual: nac ? q.nacional[2026] : q.semanal[r], anio: (a) => q.nacional[a], ultima: q.semana, soloActual: !nac, desde: nac ? 1 : q.desde,
+      return { actual: nac ? q.nacional[2026] : q.semanal[r], anio: (a) => q.nacional[a], ultima: q.semana, soloActual: !nac,
         comparar: [[2023, "bottom", ANIO[2023]], [2024, "bottom", ANIO[2017]], [2025, "top", ANIO[2025]]].map(([a, pos, color]) => ({ a, color, pos })),
         corrido: Object.keys(q.nacional).map(Number).filter((a) => a >= 2022 && a < 2026) };
     },
     textos: (d, r) => ({
-      region: [`Casos de leptospirosis por semana en ${lugar(r)}, 2026`, `Por región, el Minsa publica los casos por semana solo desde la semana ${D.lepto.desde} de 2026. Confirmados y probables.`,
-        `La semana ${d.ultima} está incompleta (barra clara) y todavía puede subir por notificaciones atrasadas.`],
+      region: [`Casos de leptospirosis por semana en ${lugar(r)}, 2026`, "Confirmados y probables. Por región, el Minsa publica los casos por semana solo de 2026.",
+        `La semana ${d.ultima} está incompleta (barra clara) y la ${d.ultima - 1} todavía puede subir por notificaciones atrasadas.`],
       comparar: ["Casos de leptospirosis por semana", "2026 frente a 2023, 2024 y 2025. Confirmados y probables. Semanas epidemiológicas.",
-        `La semana ${d.ultima} está incompleta (línea punteada) y todavía puede subir por notificaciones atrasadas.`],
+        `La semana ${d.ultima} está incompleta (línea punteada) y la ${d.ultima - 1} todavía puede subir por notificaciones atrasadas.`],
       corrido: ["Casos de leptospirosis por semana desde 2022", "Todas las semanas seguidas, una después de otra. Confirmados y probables. Los números marcan el pico de los años con más casos.",
-        `La semana ${d.ultima} de 2026 está incompleta (barra clara) y todavía puede subir por notificaciones atrasadas.`],
+        `La semana ${d.ultima} de 2026 está incompleta (barra clara) y la ${d.ultima - 1} todavía puede subir por notificaciones atrasadas.`],
       acumulada: ["Tasa acumulada de leptospirosis", "Casos por 100 mil habitantes, sumados desde la semana 1 de cada año.",
         `La semana ${d.ultima} está incompleta (línea punteada). ${AVISO_POB}`],
     }),
@@ -775,10 +779,10 @@ function etapasDengue(r) {
 }
 
 function etapasLepto(r) {
-  const ed = D.lepto.edades, nombres = ed.etapas.map((x) => x[0]), casosE = ed.etapas.map((x) => x[1]), muertes = ed.etapas.map((x) => x[2]), regional = !esNac(r);
+  const ed = D.lepto.edades, nombres = ed.map((x) => x[0]), casosE = ed.map((x) => x[1]), muertes = ed.map((x) => x[2]), regional = !esNac(r), al = fecha(D.lepto.corte);
   const c = { titulo: "Casos y muertes confirmadas por etapa de vida", grupo: "Cada etapa", etapas: nombres, colores: tonosEdad("lepto", 5), color: COLOR.lepto, unidad: "casos", vacio: false, pocos: false,
     filas: [{ nombre: regional ? "Casos en el Perú" : "Casos", v: casosE }, { nombre: regional ? "Muertes en el Perú" : "Muertes confirmadas", v: muertes }],
-    subP: `Perú, acumulado de 2026 a la semana ${ed.semana}. Cada fila suma 100 %.`, subC: `Perú, acumulado de 2026 a la semana ${ed.semana}. Cada gráfico tiene su propia escala.`,
+    subP: `Perú, acumulado de 2026 al ${al}. Cada fila suma 100 %.`, subC: `Perú, acumulado de 2026 al ${al}. Cada gráfico tiene su propia escala.`,
     nota: regional ? `Por etapa de vida, el Minsa no publica la leptospirosis por región. Se muestran los datos de todo el Perú, no los de ${lugar(r)}.` : "Casos confirmados y probables; muertes solo confirmadas." };
   c.lectura = (regional ? `Por región no hay datos por etapa de vida; esto es el Perú. ` : "") + (lecNacional(casosE, muertes, "muertes confirmadas") || "Aún no hay muertes confirmadas por etapa de vida.");
   c.segundo = () => muertesPorMil("lepto", c, casosE, muertes);
@@ -844,24 +848,32 @@ function clicDistrito(tr) {
 }
 
 function tabLepto() {
-  const r = estado.region, l = lepto(r), t = Obs.tema(), q = D.lepto, top = [...REG].sort((a, b) => lepto(b).total - lepto(a).total);
-  const alza = [...REG].sort((a, b) => lepto(b).total - lepto(b).previo - lepto(a).total + lepto(a).previo)[0];
-  $("#r-lepto").innerHTML = `A la semana ${q.semana}, ${lugar(r)} suma <strong>${casos(l.total, "caso", "casos")}</strong> de leptospirosis: ${cambio(l.total, l.previo)}. ` +
-    (esNac(r) ? `${NOMBRE.get(top[0])} es la región con más casos (${N(lepto(top[0]).total)}), y la que más aumentó es <strong>${NOMBRE.get(alza)}</strong>: de ${N(lepto(alza).previo)} a ${N(lepto(alza).total)}. La mayoría son casos probables, aún sin confirmar. Las muertes confirmadas suman <strong>${N(q.muertes.muertes)}</strong> a la semana ${q.muertes.semana}, frente a ${N(q.muertes.muertes_previo)} en 2025.` : `La mayoría son casos probables, aún sin confirmar.`);
+  const r = estado.region, l = lepto(r), t = Obs.tema(), q = D.lepto, al = fecha(q.corte), nac = esNac(r);
+  const orden = (f) => [...REG].sort((a, b) => f(lepto(b)) - f(lepto(a)));
+  const top = orden((x) => x.alaSE), alza = orden((x) => x.alaSE - x.previo)[0];
+  const acum = (a) => hasta(q.nacional[a], SL);
+  const parte = l.total / q.nac.casos, muertes = l.muertes ? `las muertes confirmadas ${nac ? "suman" : "son"} <strong>${N(l.muertes)}</strong>` : "no hay muertes confirmadas";
+  const cierre = `Al ${al}, el total del año es ${N(l.total)}${nac ? "" : `, ${parte < 0.001 ? "menos del 0.1 %" : `el ${P(parte)}`} de los casos del país`} y ${muertes}` +
+    (nac ? `; en 2025 fueron ${N(q.nac.muertes_previo)} hasta la semana ${SL}.` : ".");
+  const mayoria = l.conf * 2 < l.total ? "La mayoría son casos probables, aún sin confirmar." : "La mayoría son casos confirmados.";
+  $("#r-lepto").innerHTML = `A la semana ${SL}, ${lugar(r)} acumula <strong>${casos(l.alaSE, "caso", "casos")}</strong> de leptospirosis en 2026: ${cambio(l.alaSE, l.previo)}. ` +
+    (nac ? `En 2024 eran ${N(acum(2024))} y en 2023, ${N(acum(2023))}, a la misma semana. ${NOMBRE.get(top[0])} es la región con más casos (${N(lepto(top[0]).alaSE)}), y la que más aumentó es <strong>${NOMBRE.get(alza)}</strong>: de ${N(lepto(alza).previo)} a ${N(lepto(alza).alaSE)}. ` : "") +
+    `${mayoria} ${cierre}`;
   kpis("#k-lepto", [
-    ["Casos en 2026", N(l.total), `${N(l.previo)} en 2025, a la misma semana`],
-    ["Casos confirmados", l.total ? P(l.conf / l.total) : "—", `${N(l.conf)} confirmados; el resto, probables`],
-    ...(esNac(r) ? [["Muertes confirmadas", N(q.muertes.muertes), `A la semana ${q.muertes.semana}; ${N(q.muertes.muertes_previo)} en 2025. Solo casos confirmados.`]]
-      : [["Parte de los casos del país", P(l.total / q.nac.casos), `${N(l.total)} de ${N(q.nac.casos)} casos de 2026`]]),
-    ["Casos por 100 mil habitantes", N(l.tasa, 1), esNac(r) ? `A la semana ${q.semana}` : `Perú: ${N(q.nac.incidencia, 1)}`],
+    ["Casos en 2026", N(l.total), `Al ${al}. ${l.total ? P(l.conf / l.total) : "—"} confirmados; el resto, probables.`],
+    [`Casos hasta la semana ${SL}`, N(l.alaSE), `${mayus(cambio(l.alaSE, l.previo))}; ${N(l.previo)} en 2025, a la misma semana.`],
+    ["Muertes confirmadas", N(l.muertes), `Al ${al}. Solo casos confirmados.${nac ? ` En 2025 fueron ${N(q.nac.muertes_previo)} hasta la semana ${SL}.` : ""}`],
+    ["Casos por 100 mil habitantes", N(l.tasa, 1), nac ? `Al ${al}` : `Al ${al}. Perú: ${N(q.nac.incidencia, 1)}`],
   ]);
   curva("lepto");
   etapas("lepto", etapasLepto(r));
+  $("#sub-mapa-lepto").textContent = `Acumulado de 2026 al ${al}, confirmados y probables.`;
   pintarMapa("mapa-lepto", "ley-lepto", (x) => lepto(x).tasa, (v) => N(v, 1), ESCALA.lepto);
   ranking("rk-lepto", (x) => lepto(x).tasa, (v) => N(v, 1), "Casos de leptospirosis por 100 mil habitantes", COLOR.lepto);
+  $("#sub-lepto-comp").textContent = `Barra: 2026 hasta la semana ${SL}. Línea vertical: 2025, a la misma semana. Diez regiones con más casos.`;
   const diez = top.slice(0, 10);
-  if (!esNac(r) && !diez.includes(r)) diez.push(r);
-  Obs.barras("g-lepto-comp", marcar(diez.map((x) => ({ clave: x, etiqueta: NOMBRE.get(x), valor: lepto(x).total, comp: lepto(x).previo })), COLOR.lepto), { nombre: "2026", comparacion: "2025", color: COLOR.lepto, alClic: elegir });
+  if (!nac && !diez.includes(r)) diez.push(r);
+  Obs.barras("g-lepto-comp", marcar(diez.map((x) => ({ clave: x, etiqueta: NOMBRE.get(x), valor: lepto(x).alaSE, comp: lepto(x).previo })), COLOR.lepto), { nombre: "2026", comparacion: "2025", color: COLOR.lepto, alClic: elegir });
 }
 
 function tabEda() {
@@ -911,6 +923,7 @@ function tabHospitales() {
   $("#p-camas").textContent = `${esNac(r) ? "Perú" : NOMBRE.get(r)}, ${fecha(k.corte)}.`;
   const tipos = { hospitalizacion: "Hospitalización", hosp: "Hospitalización", uci: "UCI", ucin: "Cuidados intermedios (UCIN)", emergencia: "Emergencia", emerg: "Emergencia", uviclin: "Unidad de vigilancia clínica (UVICLIN)", internamiento: "Internamiento" };
   Obs.barras("g-camas-tipo", Object.keys(cd).filter((x) => tipos[x]).map((x) => ({ clave: x, etiqueta: tipos[x], valor: val(cd[x], r) })));
+  $("#p-camas-mes").textContent = `Dato nacional, 2026. ${mayus(MESES[k.picos.length - 1])} es parcial.`;
   Obs.columnas("g-camas-mes", k.picos.map((_, i) => MESES[i].slice(0, 3)), k.picos, { nombre: "Máximo de camas" });
   document.querySelectorAll("[data-cama]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cama === estado.cama));
   const cl = REG.map((x) => ({ clave: x, etiqueta: NOMBRE.get(x), valor: libres(estado.cama, x) })).filter((x) => x.valor != null).sort((a, b) => a.valor - b.valor)
@@ -930,8 +943,9 @@ function tabFuentes() {
     ["Sala diaria de dengue", `${C}shiny_sala_diaria_web/?enf=dengue`, "Casos por semana, región, distrito y edad; muertes confirmadas por región y etapa de vida", fecha(D.dengue.corte), "De lunes a viernes", "Descarga automática"],
     ["Vigilancia del dengue 2000-2025", "https://www.datosabiertos.gob.pe/", "Casos de años anteriores, por semana y distrito", "2025", "Anual", "Archivo descargado"],
     ["Sala de metaxénicas", `${C}shiny_metaxenicas_web/`, "Casos de dengue por etapa de vida en cada región", `semana ${D.dengue.edades_region.semana}`, "Semanal", "Descarga automática"],
-    ["Sala semanal de leptospirosis", `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE${D.lepto.semana}/leptospirosis.pdf`, "Leptospirosis: casos", `semana ${D.lepto.semana}`, "Semanal", "Lectura del PDF"],
-    ["Sala de zoonosis", `${C}shiny_zoonosis_web/`, "Muertes por leptospirosis confirmadas; casos y muertes confirmadas por etapa de vida", `semana ${D.lepto.muertes.semana}`, "Semanal", "Lectura en pantalla"],
+    ["Sala diaria de leptospirosis", `${C}shiny_sala_diaria_web/?enf=leptospirosis`, "Casos por semana y región, confirmados y probables; muertes confirmadas por región y etapa de vida", fecha(D.lepto.corte), "De lunes a viernes", "Descarga automática"],
+    ["Sala de zoonosis", `${C}shiny_zoonosis_web/`, "Casos de 2025 y de años anteriores hasta la misma semana, por región; muertes confirmadas de 2025", `semana ${D.lepto.semana_previo}`, "Semanal", "Descarga automática"],
+    ["Leptospirosis, casos por semana de 2022 a 2025", "https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE45/leptospirosis.pdf", "Casos por semana de los años anteriores, que la sala diaria no trae", "2025", "Anual", "Archivo descargado"],
     ["Sala de EDA", `${C}shiny_eda_web/`, "Casos de EDA por semana desde 2021, por región y por edad; hospitalizaciones", `semana ${D.eda.semana}`, "Semanal", "Descarga automática"],
     ["Camas ocupadas por dengue", "https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjR9", "Camas con pacientes de dengue, por tipo y región", fecha(D.camas.corte), "Diaria", "Lectura en pantalla"],
     ["Disponibilidad de camas", `${R}?op=3&niv=3&tbl=1`, "Camas totales y libres, vista «Lluvias»", fecha(D.camas.corte_libres), "Diaria", "Lectura en pantalla"],
@@ -939,11 +953,11 @@ function tabFuentes() {
     ["Egresos hospitalarios", `${R}?op=3&niv=3&tbl=4`, "Altas por diagnóstico", fecha(D.egresos.corte), "Mensual", "Lectura en pantalla"],
     ["Vacunación contra el dengue", `${R}?op=2&niv=9&tbl=6`, "Meta y dosis aplicadas por distrito", fecha(D.vacunas.corte), "Diaria", "Lectura en pantalla"],
   ];
-  // Para ordenar: el corte como fecha (la semana 47 terminó el 28 de noviembre) y la frecuencia, de diaria a anual
+  // Para ordenar: el corte como fecha (la semana 1 de 2026 terminó el 10 de enero) y la frecuencia, de diaria a anual
   const FREC = ["Diaria", "De lunes a viernes", "Semanal", "Mensual", "Anual"];
   const dia = (x) => {
     const se = /^semana (\d+)/.exec(x), f = /^(?:(\d+) de )?([a-z]+)$/.exec(x);
-    if (se) return Date.UTC(2026, 10, 28 - 7 * (47 - se[1])) / 864e5;
+    if (se) return Date.UTC(2026, 0, 10 + 7 * (se[1] - 1)) / 864e5;
     if (f) return (f[1] ? Date.UTC(2026, MESES.indexOf(f[2]), +f[1]) : Date.UTC(2026, MESES.indexOf(f[2]) + 1, 0)) / 864e5;
     return Date.UTC(+x, 11, 31) / 864e5;
   };
@@ -986,6 +1000,7 @@ const arrancar = async () => {
   REG = D.regiones.map((r) => r.region);
   NOMBRE = new Map(D.regiones.map((r) => [r.region, r.nombre]));
   SC = D.dengue.semana - 1;
+  SL = D.lepto.semana_previo;
   IND = armarIndicadores();
   $("#actualizado").textContent = `${fecha(D.actualizado)} de ${D.actualizado.slice(0, 4)}`;
   const p = Obs.parametros();

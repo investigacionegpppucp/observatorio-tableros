@@ -195,6 +195,9 @@
 /* Casos por semana: al cambiar de vista el gráfico entra con un fundido */
 .grafico.cambia, #m-dengue .cambia, .edad-cols .cambia { animation: aparece 0.3s ease-out; }
 
+/* La referencia del ranking (comun/estilos.css) mide 13 px: aquí el mínimo es 14 */
+.ranking-ref { font-size: 14px; }
+
 /* ---------- Etapa de vida: porcentaje y cantidad, dengue, leptospirosis y EDA ---------- */
 .edad-cols { display: block; }
 .edad-cols .controles { margin-top: 14px; }
