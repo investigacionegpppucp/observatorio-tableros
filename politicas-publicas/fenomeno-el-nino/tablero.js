@@ -59,7 +59,8 @@ const val = (arr, r) => (esNac(r) ? suma(arr) : arr[REG.indexOf(r)]);           
 const serie = (obj, r) => (esNac(r) ? obj[REG[0]].map((_, i) => suma(REG.map((x) => obj[x][i] ?? 0))) : obj[r]);  // { región: [semanas] }
 const hasta = (a, n) => suma(a.slice(0, n));
 const ult4 = (a, n) => suma(a.slice(n - 4, n));
-const tasa = (n, r, por) => (n / val(D.poblacion, r)) * por;
+const pob = (r, a = 2026) => val(D.poblacion[a], r);                                   // población estimada del Minsa (REUNIS) de ese año
+const tasa = (n, r, por, a = 2026) => (n / pob(r, a)) * por;
 const lugar = (r) => (esNac(r) ? "el Perú" : r === "CALLAO" ? "el Callao" : NOMBRE.get(r));
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fecha = (s) => { const [, m, d] = s.split("-"); return d ? `${+d} de ${MESES[m - 1]}` : MESES[m - 1]; };
@@ -347,7 +348,7 @@ function olaGrafico() {
 }
 function olaMapa(forzar = false) {
   const w = ola.sem, m = mapa("mapa-ola");
-  const valores = enPoligonos((x) => (D.dengue.casos[x][w - 1] / val(D.poblacion, x)) * 1e5);
+  const valores = enPoligonos((x) => (D.dengue.casos[x][w - 1] / pob(x)) * 1e5);
   const o = { valores, color: (v) => Obs.colorContinuo(v, ola.rango, ESCALA.dengue), texto: (v) => `${N(v, 1)} casos por 100 mil`, elegida: elegidaMapa() };
   if (!forzar && m._elegidaPintada === o.elegida) m.repintar(o); else m.pintar(o);
 }
@@ -448,7 +449,7 @@ function panorama() {
     rg.max = SC;
     $("#ola-lim-fin").textContent = `Semana ${SC}`;
     // rango fijo para todas las semanas y todas las regiones
-    const todos = REG.flatMap((x) => D.dengue.casos[x].slice(0, SC).map((c) => (c / val(D.poblacion, x)) * 1e5));
+    const todos = REG.flatMap((x) => D.dengue.casos[x].slice(0, SC).map((c) => (c / pob(x)) * 1e5));
     ola.rango = Obs.rango([0, Math.max(...todos)], { log: true });
     rg.oninput = () => { olaPausar(); olaIr(+rg.value); };
     $("#ola-play").onclick = olaJugar;
@@ -534,7 +535,7 @@ function tabDengue() {
 const edaAnio = (a, r) => (a === 2026 ? (esNac(r) ? D.eda.nacional[2026] : D.eda.s2026[r])
   : a === 2025 ? (esNac(r) ? D.eda.nacional[2025] : D.eda.s2025[r])
   : (esNac(r) && D.eda.nacional[a]) || (D.eda.curvas?.[a] ? serie(D.eda.curvas[a], r) : null));
-const AVISO_POB = "Todos los años usan la población de 2026, así que las tasas de años anteriores pueden diferir un poco de las oficiales.";
+const AVISO_POB = "Cada año usa la población estimada por el Minsa (REUNIS) para ese año.";
 const CURVA = {
   dengue: {
     id: "g-dengue-semana", color: COLOR.dengue, escala: ESCALA.dengue, un: ["caso", "casos"], por: 1e5, incompleta: true, ceroComparar: true,
@@ -547,7 +548,7 @@ const CURVA = {
       corrido: [`Casos de dengue por semana desde ${CORRIDO}`, "Todas las semanas seguidas, una después de otra. Los números marcan el pico de los años con más casos.",
         `La semana ${d.ultima} de 2026 está incompleta (barra clara) y la ${SC} todavía puede subir por notificaciones atrasadas.`],
       acumulada: ["Tasa acumulada de dengue", "Casos por 100 mil habitantes, sumados desde la semana 1 de cada año.",
-        `La semana ${d.ultima} está incompleta (línea punteada). Todos los años usan la población de 2026, así que las tasas anteriores, sobre todo la de 2017, pueden diferir un poco de las oficiales.`],
+        `La semana ${d.ultima} está incompleta (línea punteada). Cada año usa la población estimada por el Minsa (REUNIS) para ese año.`],
     }),
   },
   lepto: {
@@ -607,11 +608,11 @@ function curva(tema) {
     const puntos = [...d.corrido, 2026].flatMap((a) => (a === 2026 ? d.actual : d.anio(a)).map((x, i) => ({ a, sem: i + 1, v: x })));
     return barrasSemana(c.id, puntos, color);
   }
-  const acumular = (s) => { let t = 0; return s.map((x) => tasa((t += x), r, c.por)); };
+  const acumular = (s, a) => { let t = 0; return s.map((x) => tasa((t += x), r, c.por, a)); };      // cada año con su población
   const f = v === "acumulada" ? acumular : (s) => s;
   semanas(c.id, [
-    { nombre: "2026", valores: f(d.actual), color: c.color, fuerte: true, pos: v === "acumulada" ? "top" : "left" },
-    ...d.comparar.map((x) => ({ nombre: String(x.a), valores: f(d.anio(x.a)), color: x.color, pos: v === "acumulada" ? "right" : x.pos })),
+    { nombre: "2026", valores: f(d.actual, 2026), color: c.color, fuerte: true, pos: v === "acumulada" ? "top" : "left" },
+    ...d.comparar.map((x) => ({ nombre: String(x.a), valores: f(d.anio(x.a), x.a), color: x.color, pos: v === "acumulada" ? "right" : x.pos })),
   ], { parcial: c.incompleta, rotular: true, acumulado: v === "acumulada", cero: v === "acumulada" || c.ceroComparar });
 }
 
@@ -934,6 +935,7 @@ function tabFuentes() {
     ["Sala de EDA", `${C}shiny_eda_web/`, "Casos de EDA por semana desde 2021, por región y por edad; hospitalizaciones", `semana ${D.eda.semana}`, "Semanal", "Descarga automática"],
     ["Camas ocupadas por dengue", "https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjR9", "Camas con pacientes de dengue, por tipo y región", fecha(D.camas.corte), "Diaria", "Lectura en pantalla"],
     ["Disponibilidad de camas", `${R}?op=3&niv=3&tbl=1`, "Camas totales y libres, vista «Lluvias»", fecha(D.camas.corte_libres), "Diaria", "Lectura en pantalla"],
+    ["Población estimada", `${R}?op=1&niv=5&tbl=1`, "Población por departamento y año (tasas por 100 mil y por mil)", "2026", "Anual", "Lectura en pantalla"],
     ["Egresos hospitalarios", `${R}?op=3&niv=3&tbl=4`, "Altas por diagnóstico", fecha(D.egresos.corte), "Mensual", "Lectura en pantalla"],
     ["Vacunación contra el dengue", `${R}?op=2&niv=9&tbl=6`, "Meta y dosis aplicadas por distrito", fecha(D.vacunas.corte), "Diaria", "Lectura en pantalla"],
   ];
