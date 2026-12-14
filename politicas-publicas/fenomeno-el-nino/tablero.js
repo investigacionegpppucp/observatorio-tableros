@@ -156,14 +156,13 @@ const marcar = (filas, color) => { const s = seleccion(); return s ? filas.map((
 const seleccion = () => (esNac(estado.region) ? null : new Set([estado.region]));
 
 /* ---------- Líneas por semana ----------
-   series: [{ nombre, valores, color, fuerte, pos }]; parcial: la última semana de la serie fuerte va punteada;
+   series: [{ nombre, valores, color, fuerte, pos }]; completa: hasta qué semana es completa la serie fuerte; las siguientes van punteadas;
    rotular: cada serie lleva su nombre en su pico (pos: dónde va el rótulo).
    acumulado: las series solo suben; el nombre va al final de cada una y los que se encimarían se separan.
    Con replaceMerge y un id por serie, al cambiar de región las líneas se transforman en vez de redibujarse. */
-function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular = false, acumulado = false } = {}) {
+function semanas(id, series, { desde = 1, completa = null, cero = true, rotular = false, acumulado = false } = {}) {
   const t = Obs.tema(), el = document.getElementById(id), g = Obs.grafico(id);
   const largo = Math.max(...series.map((s) => s.valores.length));
-  const largoFuerte = series.find((s) => s.fuerte).valores.length;
   const eje = Array.from({ length: largo }, (_, i) => i + desde);
   const txt = { fontFamily: t.fuente, fontSize: 14, color: t.textoSuave };
   const lista = [], fmt = (v) => N(v, acumulado ? 1 : 0), corrido = new Map();
@@ -184,21 +183,21 @@ function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular 
     }
   }
   for (const s of series) {
-    const corta = s.fuerte && parcial, n = s.valores.length;
-    const pico = Math.max(...s.valores);
+    const corta = s.fuerte && completa != null && completa < s.valores.length, n = s.valores.length;
+    const vc = s.fuerte && completa != null ? s.valores.slice(0, completa) : s.valores, pico = Math.max(...vc);
     const marca = rotular && pico > 0 ? { animation: false, silent: true, symbol: "circle", symbolSize: s.fuerte ? 9 : 7, itemStyle: { color: s.color, borderColor: "#fff", borderWidth: 1.5 },
       label: { show: true, position: s.pos ?? "top", distance: 6, formatter: s.nombre, fontFamily: t.fuente, fontSize: 14, fontWeight: 700, color: t.texto, textBorderColor: "#fff", textBorderWidth: 4, offset: [0, corrido.get(s) ?? 0] },
-      data: [{ coord: [acumulado ? n - 1 : s.valores.indexOf(pico), pico] }] } : undefined;
+      data: [{ coord: [acumulado ? n - 1 : vc.indexOf(pico), pico] }] } : undefined;
     const base = { type: "line", symbol: "circle", symbolSize: s.fuerte ? 6 : 5, showSymbol: false, itemStyle: { color: s.color }, z: s.fuerte ? 5 : 2, emphasis: { focus: "series" } };
-    lista.push({ ...base, id: `s-${s.nombre}`, name: s.nombre, data: corta ? s.valores.slice(0, n - 1) : s.valores, lineStyle: { width: s.fuerte ? 3.5 : 1.5, color: s.color }, markPoint: marca });
-    if (corta) lista.push({ ...base, id: `s-${s.nombre}-inc`, name: `${s.nombre} (incompleta)`, data: s.valores.map((v, i) => (i >= n - 2 ? v : null)), lineStyle: { width: 2.5, color: s.color, type: [3, 4] } });
+    lista.push({ ...base, id: `s-${s.nombre}`, name: s.nombre, data: corta ? s.valores.slice(0, completa) : s.valores, lineStyle: { width: s.fuerte ? 3.5 : 1.5, color: s.color }, markPoint: marca });
+    if (corta) lista.push({ ...base, id: `s-${s.nombre}-inc`, name: `${s.nombre} (incompleta)`, data: s.valores.map((v, i) => (i >= completa - 1 ? v : null)), lineStyle: { width: 2.5, color: s.color, type: [3, 4] } });
   }
   g.resize();
   g.setOption({
     textStyle: { fontFamily: t.fuente }, animationDurationUpdate: 450,
     legend: { show: series.length > 1, top: 0, left: 0, data: series.map((s) => s.nombre), icon: "rect", itemWidth: 16, itemHeight: 4, itemGap: 18, textStyle: txt },
     tooltip: { ...Obs.tooltipBase(), trigger: "axis", formatter: (ps) => `<strong>Semana ${ps[0].name}</strong>` + ps
-      .filter((p) => p.value != null && !(p.seriesName.endsWith("(incompleta)") && p.dataIndex < largoFuerte - 1))
+      .filter((p) => p.value != null && !(p.seriesName.endsWith("(incompleta)") && p.dataIndex < completa))
       .map((p) => `<br>${p.marker}${p.seriesName}: <strong>${fmt(p.value)}</strong>`).join("") },
     grid: { left: 62, right: acumulado ? 54 : rotular ? 28 : 16, top: series.length > 1 ? (el.clientWidth < 560 ? 64 : 44) : 24, bottom: 52 },
     xAxis: { type: "category", data: eje, boundaryGap: false, name: "Semana epidemiológica", nameLocation: "middle", nameGap: 32, nameTextStyle: txt, axisTick: { show: false }, axisLine: { lineStyle: { color: t.linea } }, axisLabel: { ...txt, hideOverlap: true, interval: (i) => largo < 25 || eje[i] === 1 || eje[i] % (el.clientWidth < 560 ? 8 : 4) === 0 } },
@@ -210,7 +209,7 @@ function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular 
     const ctx = medidor(); ctx.font = `700 14px ${t.fuente}`;
     const puestos = [], quitar = [];
     for (const s of [...series].filter((x) => Math.max(...x.valores) > 0).sort((a, b) => +b.nombre - +a.nombre)) {
-      const i = s.valores.indexOf(Math.max(...s.valores)), [px, py] = g.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [i, Math.max(...s.valores)]), w = ctx.measureText(s.nombre).width;
+      const vc = s.fuerte && completa != null ? s.valores.slice(0, completa) : s.valores, i = vc.indexOf(Math.max(...vc)), [px, py] = g.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [i, Math.max(...vc)]), w = ctx.measureText(s.nombre).width;
       const pos = s.pos ?? "top", c = { top: [px, py - 20], bottom: [px, py + 20], left: [px - 6 - w / 2, py], right: [px + 6 + w / 2, py] }[pos] ?? [px, py - 20];
       if (puestos.some((q) => Math.abs(q[0] - c[0]) < 48 && Math.abs(q[1] - c[1]) < 30)) quitar.push(s); else puestos.push(c);
     }
@@ -219,29 +218,29 @@ function semanas(id, series, { desde = 1, parcial = false, cero = true, rotular 
 }
 
 /* ---------- De corrido: una barra por semana ----------
-   puntos: [{ a: año, sem: semana, v: valor }] en orden; o.incompleta: la última barra va en un tono más claro.
+   puntos: [{ a: año, sem: semana, v: valor }] en orden; o.completa: las barras de 2026 posteriores a esa semana van en un tono más claro.
    Con un solo año (leptospirosis por región) el eje muestra la semana; con varios, el año en su mitad y un separador entre años. */
 const mezcla = (hex, p) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * p + 255 * (1 - p)).toString(16).padStart(2, "0")).join("");
 function barrasSemana(id, puntos, o) {
   const t = Obs.tema(), el = document.getElementById(id), g = Obs.grafico(id), angosto = el.clientWidth < 560;
   const txt = { fontFamily: t.fuente, fontSize: 14, color: t.textoSuave };
   const n = puntos.length, tope = Math.max(...puntos.map((p) => p.v)), unAnio = puntos.every((p) => p.a === puntos[0].a);
-  const lim = o.incompleta ? n - 1 : n;
+  const inc = (i) => o.completa != null && puntos[i].a === 2026 && puntos[i].sem > o.completa;      // barra de una semana incompleta
   // Se rotula el pico de los años con olas visibles; en celular, solo el mayor y el de 2026
   const anios = [...new Set(puntos.map((p) => p.a))];
   const maxLocal = (i) => puntos.slice(Math.max(0, i - 8), i + 9).every((p) => p.v <= puntos[i].v);   // máximo en ±8 semanas de toda la serie
-  const picos = new Set(anios.map((a) => puntos.reduce((m, p, i) => (p.a === a && i < lim && (m < 0 || p.v > puntos[m].v) ? i : m), -1))
+  const picos = new Set(anios.map((a) => puntos.reduce((m, p, i) => (p.a === a && !inc(i) && (m < 0 || p.v > puntos[m].v) ? i : m), -1))
     .filter((i) => i >= 0 && puntos[i].v > 0 && maxLocal(i) && (puntos[i].v === tope || puntos[i].a === 2026 || (!angosto && !unAnio && puntos[i].v > tope * 0.12))));
   const datos = puntos.map((p, i) => {
     if (picos.has(i)) return { value: p.v, label: { show: true, position: "top", distance: 4, offset: [i > n - 12 && !unAnio ? -12 : 0, 0], formatter: N(p.v), fontFamily: t.fuente, fontSize: 14, fontWeight: 700, color: t.texto, textBorderColor: "#fff", textBorderWidth: 4 } };
-    if (o.incompleta && i === n - 1) return { value: p.v, itemStyle: { color: mezcla(o.color, 0.5) } };
+    if (inc(i)) return { value: p.v, itemStyle: { color: mezcla(o.color, 0.5) } };
     return p.v;
   });
   g.resize();
   g.setOption({
     textStyle: { fontFamily: t.fuente }, animationDurationUpdate: 450,
     tooltip: { ...Obs.tooltipBase(), trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(4,35,85,.10)" } },
-      formatter: (ps) => { const i = ps[0].dataIndex, p = puntos[i]; return `<strong>Semana ${p.sem} de ${p.a}</strong><br>${casos(p.v, ...o.un)}${o.incompleta && i === n - 1 ? " (incompleta)" : ""}`; } },
+      formatter: (ps) => { const i = ps[0].dataIndex, p = puntos[i]; return `<strong>Semana ${p.sem} de ${p.a}</strong><br>${casos(p.v, ...o.un)}${inc(i) ? " (incompleta)" : ""}`; } },
     grid: { left: 62, right: 28, top: 34, bottom: unAnio ? 52 : 40 },
     xAxis: { type: "category", data: puntos.map((p) => `${p.a}-${p.sem}`), boundaryGap: true, axisLine: { lineStyle: { color: t.linea } }, axisTick: { show: false },
       name: unAnio ? `Semana epidemiológica de ${puntos[0].a}` : "", nameLocation: "middle", nameGap: 32, nameTextStyle: txt,
@@ -301,12 +300,14 @@ function olaTexto(r) {
   }
   if (!t) {
     const d = dengue(r), v = d.antes >= 20 ? d.ult / d.antes - 1 : null;
-    if (v != null && v >= 0.1) t = `En las últimas cuatro semanas, los casos de dengue${en} subieron ${N(v * 100)} %`;
+    // Si ya cayó a menos de la mitad del pico, sumar cuatro semanas diría «subieron» cuando la curva baja
+    if (fin < pico / 2 && sp >= SC - 6) t = `Los casos de dengue${en} bajan desde la semana ${sp}`;
+    else if (v != null && v >= 0.1) t = `En las últimas cuatro semanas, los casos de dengue${en} subieron ${N(v * 100)} %`;
     else if (v != null && v <= -0.1) t = `En las últimas cuatro semanas, los casos de dengue${en} bajaron ${N(-v * 100)} %`;
     else t = `Los casos de dengue${en} se mantienen en un nivel parecido al de hace cuatro semanas`;
   }
   const a = (sp === SC ? `La semana ${SC} es la más alta de 2026, con ${casos(pico, "caso", "casos")}.` : `La semana ${sp} fue la más alta de 2026, con ${casos(pico, "caso", "casos")}; la ${SC} tuvo ${N(fin)}.`) +
-    ` La semana ${D.dengue.semana}, punteada, está incompleta y todavía puede subir.`;
+    ` ${incompletas({ completa: SC, ultima: D.dengue.semana }, "línea punteada")}`;
   return { t, a };
 }
 
@@ -399,7 +400,7 @@ function fichas(r, d, l, e, v) {
     { modulo: "dengue", c: COLOR.dengue, et: "Muertes por dengue", valor: N(d.muertes), nota: "Solo confirmadas.", pie: fichaMuertes.pie, graf: fichaMuertes.graf },
     { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: N(cam), nota: `${fecha(D.camas.corte)}; ${N(uci)} en UCI.`,
       pie: esNac(r) ? "Máximo de cada mes de 2026." : `${N(uci)} de ${N(cam)} son UCI.`, graf: esNac(r) ? barrasMes(D.camas.picos, COLOR.azul) : barraSimple(cam ? uci / cam : 0, COLOR.azul) },
-    { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${SL}, ${cambio(l.alaSE, l.previo)}.`, graf: spark(l.s.slice(0, D.lepto.semana - 1), COLOR.lepto) },
+    { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${SL}, ${cambio(l.alaSE, l.previo)}.`, graf: spark(l.s.slice(0, D.lepto.completa), COLOR.lepto) },
     { modulo: "eda", c: COLOR.eda, et: "Casos de EDA", valor: N(e.total), nota: `A la semana ${D.eda.semana}: ${cambio(e.total, e.previo)}.`, graf: spark(e.s, COLOR.eda) },
     { modulo: "hospitales", c: COLOR.azul, et: "Vacuna contra el dengue, 1.ª dosis", valor: v == null ? "Sin meta" : P(v), nota: v == null ? "El Minsa no fijó meta en esta región." : `${N(val(D.vacunas.dosis1, r))} de ${N(val(D.vacunas.meta, r))}, al ${fecha(D.vacunas.corte)}.`, graf: v == null ? "" : barraSimple(v, COLOR.azul) },
   ];
@@ -539,43 +540,51 @@ function tabDengue() {
 const edaAnio = (a, r) => (a === 2026 ? (esNac(r) ? D.eda.nacional[2026] : D.eda.s2026[r])
   : a === 2025 ? (esNac(r) ? D.eda.nacional[2025] : D.eda.s2025[r])
   : (esNac(r) && D.eda.nacional[a]) || (D.eda.curvas?.[a] ? serie(D.eda.curvas[a], r) : null));
+// Aviso de semanas incompletas: una o varias, hasta la última con datos. forma: cómo se ve la parte incompleta; cola: lo que se añade sobre la última completa
+// cola: null = no menciona la última completa; "" o un texto tras los dos puntos = sí
+const incompletas = (d, forma, cola = "") => {
+  const a = d.completa + 1, b = d.ultima;
+  if (a > b) return cola == null ? "" : `La semana ${d.completa} todavía puede subir por notificaciones atrasadas${cola}.`;
+  const lista = a === b ? `La semana ${a} está incompleta` : b === a + 1 ? `Las semanas ${a} y ${b} están incompletas` : `Las semanas ${a} a ${b} están incompletas`;
+  return `${lista} (${forma}) y todavía ${a === b ? "puede" : "pueden"} subir.` + (cola != null ? ` La ${d.completa}, la última completa, también puede subir por notificaciones atrasadas${cola}.` : "");
+};
 const AVISO_POB = "Cada año usa la población estimada por el Minsa (REUNIS) para ese año.";
 const CURVA = {
   dengue: {
-    id: "g-dengue-semana", color: COLOR.dengue, escala: ESCALA.dengue, un: ["caso", "casos"], por: 1e5, incompleta: true, ceroComparar: true,
-    datos: (r) => ({ actual: serie(D.dengue.casos, r), anio: (a) => serie(D.dengue.curvas[a], r), ultima: D.dengue.semana,
+    id: "g-dengue-semana", color: COLOR.dengue, escala: ESCALA.dengue, un: ["caso", "casos"], por: 1e5, ceroComparar: true,
+    datos: (r) => ({ actual: serie(D.dengue.casos, r), anio: (a) => serie(D.dengue.curvas[a], r), ultima: D.dengue.semana, completa: D.dengue.completa,
       comparar: [2017, 2023, 2024, 2025].map((a) => ({ a, color: ANIO[a], pos: { 2023: "right", 2024: "left" }[a] ?? "top" })),
       corrido: Object.keys(D.dengue.curvas).map(Number).filter((a) => a >= CORRIDO) }),
     textos: (d, r) => ({
       comparar: ["Casos de dengue por semana", "2026 frente a 2017 (Niño costero) y los tres últimos años. Semanas epidemiológicas.",
-        `La semana ${d.ultima} está incompleta (línea punteada) y la ${SC} todavía puede subir por notificaciones atrasadas: la baja final no indica que la ola esté cediendo.`],
+        incompletas(d, "línea punteada", ": la baja final no indica que la ola esté cediendo")],
       corrido: [`Casos de dengue por semana desde ${CORRIDO}`, "Todas las semanas seguidas, una después de otra. Los números marcan el pico de los años con más casos.",
-        `La semana ${d.ultima} de 2026 está incompleta (barra clara) y la ${SC} todavía puede subir por notificaciones atrasadas.`],
+        incompletas(d, "barra clara", "")],
       acumulada: ["Tasa acumulada de dengue", "Casos por 100 mil habitantes, sumados desde la semana 1 de cada año.",
-        `La semana ${d.ultima} está incompleta (línea punteada). Cada año usa la población estimada por el Minsa (REUNIS) para ese año.`],
+        `${incompletas(d, "línea punteada", null)} ${AVISO_POB}`],
     }),
   },
   lepto: {
-    id: "g-lepto-semana", color: COLOR.lepto, escala: ESCALA.lepto, un: ["caso", "casos"], por: 1e5, incompleta: true, ceroComparar: true,
+    id: "g-lepto-semana", color: COLOR.lepto, escala: ESCALA.lepto, un: ["caso", "casos"], por: 1e5, ceroComparar: true,
     datos: (r) => {
       const q = D.lepto, nac = esNac(r);
-      return { actual: nac ? q.nacional[2026] : q.semanal[r], anio: (a) => q.nacional[a], ultima: q.semana, soloActual: !nac,
+      return { actual: nac ? q.nacional[2026] : q.semanal[r], anio: (a) => q.nacional[a], ultima: q.semana, completa: q.completa, soloActual: !nac,
         comparar: [[2023, "bottom", ANIO[2023]], [2024, "bottom", ANIO[2017]], [2025, "top", ANIO[2025]]].map(([a, pos, color]) => ({ a, color, pos })),
         corrido: Object.keys(q.nacional).map(Number).filter((a) => a >= 2022 && a < 2026) };
     },
     textos: (d, r) => ({
       region: [`Casos de leptospirosis por semana en ${lugar(r)}, 2026`, "Confirmados y probables. Por región, el Minsa publica los casos por semana solo de 2026.",
-        `La semana ${d.ultima} está incompleta (barra clara) y la ${d.ultima - 1} todavía puede subir por notificaciones atrasadas.`],
+        incompletas(d, "barra clara", "")],
       comparar: ["Casos de leptospirosis por semana", "2026 frente a 2023, 2024 y 2025. Confirmados y probables. Semanas epidemiológicas.",
-        `La semana ${d.ultima} está incompleta (línea punteada) y la ${d.ultima - 1} todavía puede subir por notificaciones atrasadas.`],
+        incompletas(d, "línea punteada", "")],
       corrido: ["Casos de leptospirosis por semana desde 2022", "Todas las semanas seguidas, una después de otra. Confirmados y probables. Los números marcan el pico de los años con más casos.",
-        `La semana ${d.ultima} de 2026 está incompleta (barra clara) y la ${d.ultima - 1} todavía puede subir por notificaciones atrasadas.`],
+        incompletas(d, "barra clara", "")],
       acumulada: ["Tasa acumulada de leptospirosis", "Casos por 100 mil habitantes, sumados desde la semana 1 de cada año.",
-        `La semana ${d.ultima} está incompleta (línea punteada). ${AVISO_POB}`],
+        `${incompletas(d, "línea punteada", null)} ${AVISO_POB}`],
     }),
   },
   eda: {
-    id: "g-eda-semana", color: COLOR.eda, escala: ESCALA.eda, un: ["caso de EDA", "casos de EDA"], por: 1e3, incompleta: false, ceroComparar: false,
+    id: "g-eda-semana", color: COLOR.eda, escala: ESCALA.eda, un: ["caso de EDA", "casos de EDA"], por: 1e3, ceroComparar: false,
     datos: (r) => {
       const anios = [2021, 2022, 2023, 2024, 2025, 2026].filter((a) => edaAnio(a, r));
       return { actual: edaAnio(2026, r), anio: (a) => edaAnio(a, r), ultima: D.eda.semana,
@@ -606,8 +615,8 @@ function curva(tema) {
     if (curvaPrevia[tema]) { el.classList.remove("cambia"); void el.offsetWidth; el.classList.add("cambia"); }
   }
   curvaPrevia[tema] = v;
-  const color = { color: c.color, oscuro: c.escala[3], un: c.un, incompleta: c.incompleta };
-  if (v === "region") return barrasSemana(c.id, d.actual.map((x, i) => ({ a: 2026, sem: d.desde + i, v: x })), color);
+  const color = { color: c.color, oscuro: c.escala[3], un: c.un, completa: d.completa };
+  if (v === "region") return barrasSemana(c.id, d.actual.map((x, i) => ({ a: 2026, sem: i + 1, v: x })), color);
   if (v === "corrido") {
     const puntos = [...d.corrido, 2026].flatMap((a) => (a === 2026 ? d.actual : d.anio(a)).map((x, i) => ({ a, sem: i + 1, v: x })));
     return barrasSemana(c.id, puntos, color);
@@ -617,7 +626,7 @@ function curva(tema) {
   semanas(c.id, [
     { nombre: "2026", valores: f(d.actual, 2026), color: c.color, fuerte: true, pos: v === "acumulada" ? "top" : "left" },
     ...d.comparar.map((x) => ({ nombre: String(x.a), valores: f(d.anio(x.a), x.a), color: x.color, pos: v === "acumulada" ? "right" : x.pos })),
-  ], { parcial: c.incompleta, rotular: true, acumulado: v === "acumulada", cero: v === "acumulada" || c.ceroComparar });
+  ], { completa: d.completa, rotular: true, acumulado: v === "acumulada", cero: v === "acumulada" || c.ceroComparar });
 }
 
 /* ---------- Etapa de vida: el mismo componente para dengue, leptospirosis y EDA ----------
@@ -999,7 +1008,7 @@ const arrancar = async () => {
   [D, GEO] = await Promise.all([datosPronto, Obs.cargarGeo("../../mapas/peru_regiones.geojson")]);
   REG = D.regiones.map((r) => r.region);
   NOMBRE = new Map(D.regiones.map((r) => [r.region, r.nombre]));
-  SC = D.dengue.semana - 1;
+  SC = D.dengue.completa;
   SL = D.lepto.semana_previo;
   IND = armarIndicadores();
   $("#actualizado").textContent = `${fecha(D.actualizado)} de ${D.actualizado.slice(0, 4)}`;
