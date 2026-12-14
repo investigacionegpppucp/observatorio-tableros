@@ -926,7 +926,7 @@ function tabHospitales() {
 function tabFuentes() {
   const R = "https://www.minsa.gob.pe/reunis/", C = "https://app7.dge.gob.pe/maps2/";
   const filas = [
-    ["Sala diaria de dengue", `${C}sala_diaria_dengue.html`, "Casos por semana, región, distrito y edad; muertes confirmadas por región y etapa de vida", fecha(D.dengue.corte), "De lunes a viernes", "Descarga automática"],
+    ["Sala diaria de dengue", `${C}shiny_sala_diaria_web/?enf=dengue`, "Casos por semana, región, distrito y edad; muertes confirmadas por región y etapa de vida", fecha(D.dengue.corte), "De lunes a viernes", "Descarga automática"],
     ["Vigilancia del dengue 2000-2025", "https://www.datosabiertos.gob.pe/", "Casos de años anteriores, por semana y distrito", "2025", "Anual", "Archivo descargado"],
     ["Sala de metaxénicas", `${C}shiny_metaxenicas_web/`, "Casos de dengue por etapa de vida en cada región", `semana ${D.dengue.edades_region.semana}`, "Semanal", "Descarga automática"],
     ["Sala semanal de leptospirosis", `https://www.dge.gob.pe/portal/docs/vigilancia/sala/2026/SE${D.lepto.semana}/leptospirosis.pdf`, "Leptospirosis: casos", `semana ${D.lepto.semana}`, "Semanal", "Lectura del PDF"],
