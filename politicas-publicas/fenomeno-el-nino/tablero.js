@@ -93,6 +93,9 @@ const lepto = (r) => {
     tasa: esNac(r) ? D.lepto.nac.incidencia : D.lepto.incidencia[REG.indexOf(r)] };
 };
 const libres = (tipo, r) => (val(D.camas[tipo], r) ? val(D.camas[`${tipo}_libres`], r) / val(D.camas[tipo], r) : null);
+// Regiones que no figuran en el reporte de camas de ese día (lista: "sin_dengue" o "sin_libres"): falta el dato, no son cero camas
+const sinCamas = (lista, r) => D.camas[lista].includes(r);
+const faltanCamas = (lista) => { const f = D.camas[lista].map((x) => NOMBRE.get(x)); return f.length > 1 ? `${f.slice(0, -1).join(", ")} y ${f.at(-1)}` : f.join(""); };
 const vacuna = (r, d = "dosis1") => (val(D.vacunas.meta, r) ? val(D.vacunas[d], r) / val(D.vacunas.meta, r) : null);
 
 /* ---------- Indicadores de la matriz (inverso: menos es más grave) ---------- */
@@ -398,7 +401,8 @@ function fichas(r, d, l, e, v) {
   const lista = [
     { modulo: "dengue", c: COLOR.dengue, et: "Casos de dengue", valor: N(d.total), nota: `A la semana ${SC}, ${cambio(d.alaSE, d.previo)}.`, graf: spark(d.s.slice(0, SC), COLOR.dengue) },
     { modulo: "dengue", c: COLOR.dengue, et: "Muertes por dengue", valor: N(d.muertes), nota: "Solo confirmadas.", pie: fichaMuertes.pie, graf: fichaMuertes.graf },
-    { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: N(cam), nota: `${fecha(D.camas.corte)}; ${N(uci)} en UCI.`,
+    sinCamas("sin_dengue", r) ? { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: "Sin dato", nota: `La región no figura en el reporte del ${fecha(D.camas.corte)}.`, graf: "" } :
+    { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: N(cam), nota: `${fecha(D.camas.corte)}; ${N(uci)} en UCI.${esNac(r) && D.camas.sin_dengue.length ? ` Sin datos de ${faltanCamas("sin_dengue")}.` : ""}`,
       pie: esNac(r) ? "Máximo de cada mes de 2026." : `${N(uci)} de ${N(cam)} son UCI.`, graf: esNac(r) ? barrasMes(D.camas.picos, COLOR.azul) : barraSimple(cam ? uci / cam : 0, COLOR.azul) },
     { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${SL}, ${cambio(l.alaSE, l.previo)}.`, graf: spark(l.s.slice(0, D.lepto.completa), COLOR.lepto) },
     { modulo: "eda", c: COLOR.eda, et: "Casos de EDA", valor: N(e.total), nota: `A la semana ${D.eda.semana}: ${cambio(e.total, e.previo)}.`, graf: spark(e.s, COLOR.eda) },
@@ -921,17 +925,22 @@ function tabEda() {
 function tabHospitales() {
   const r = estado.region, k = D.camas, cd = k.dengue, v = vacuna(r), t = Obs.tema(), tot = val(cd.total, r);
   const lh = libres("hosp", r), lu = libres("uci", r);
-  $("#r-hospitales").innerHTML = `El ${fecha(k.corte)} había <strong>${casos(tot, "cama ocupada", "camas ocupadas")}</strong> por dengue en ${lugar(r)}. Para todas las enfermedades${k.corte_libres === k.corte ? "" : `, el ${fecha(k.corte_libres)}`}, quedaban libres <strong>${N(val(k.hosp_libres, r))} de ${N(val(k.hosp, r))}</strong> camas de hospitalización` + (lu == null ? "." : ` y <strong>${N(val(k.uci_libres, r))} de ${N(val(k.uci, r))}</strong> camas UCI.`) +
-    (esNac(r) ? ` El máximo de camas con dengue en 2026 es ${N(k.picos_anio[2026])}; en 2025 fue ${N(k.picos_anio[2025])} y en 2024, ${N(k.picos_anio[2024])}.` : "");
+  const sd = sinCamas("sin_dengue", r), sl = sinCamas("sin_libres", r), nd = faltanCamas("sin_dengue"), nl = faltanCamas("sin_libres"), noFigura = "No figura en el reporte del";
+  const ocupadas = sd ? `${mayus(lugar(r))} no figura en el reporte de camas por dengue del ${fecha(k.corte)}.` : `El ${fecha(k.corte)} había <strong>${casos(tot, "cama ocupada", "camas ocupadas")}</strong> por dengue en ${lugar(r)}.`;
+  const disponibles = sl ? ` ${sd ? "Tampoco" : "No"} hay datos de camas libres al ${fecha(k.corte_libres)}.` : ` Para todas las enfermedades${k.corte_libres === k.corte ? "" : `, el ${fecha(k.corte_libres)}`}, quedaban libres <strong>${N(val(k.hosp_libres, r))} de ${N(val(k.hosp, r))}</strong> camas de hospitalización` + (lu == null ? "." : ` y <strong>${N(val(k.uci_libres, r))} de ${N(val(k.uci, r))}</strong> camas UCI.`);
+  const ausentes = !esNac(r) || !(nd || nl) ? "" : nd === nl ? ` Los totales no incluyen ${nd}, sin reporte ese día.` : (nd ? ` El total de camas por dengue no incluye ${nd}, sin reporte ese día.` : "") + (nl ? ` El de camas libres no incluye ${nl}, sin reporte ese día.` : "");
+  $("#r-hospitales").innerHTML = ocupadas + disponibles + ausentes + (esNac(r) ? ` El máximo de camas con dengue en 2026 es ${N(k.picos_anio[2026])}; en 2025 fue ${N(k.picos_anio[2025])} y en 2024, ${N(k.picos_anio[2024])}.` : "");
   kpis("#k-hospitales", [
-    ["Camas ocupadas por dengue", N(tot), `${N(val(cd.uci, r))} en UCI`],
-    ["Camas de hospitalización libres", P(lh), `${N(val(k.hosp_libres, r))} de ${N(val(k.hosp, r))}`],
-    ["Camas UCI libres", P(lu), `${N(val(k.uci_libres, r))} de ${N(val(k.uci, r))}`],
+    sd ? ["Camas ocupadas por dengue", "Sin dato", `${noFigura} ${fecha(k.corte)}`] : ["Camas ocupadas por dengue", N(tot), `${N(val(cd.uci, r))} en UCI`],
+    sl ? ["Camas de hospitalización libres", "Sin dato", `${noFigura} ${fecha(k.corte_libres)}`] : ["Camas de hospitalización libres", P(lh), `${N(val(k.hosp_libres, r))} de ${N(val(k.hosp, r))}`],
+    sl ? ["Camas UCI libres", "Sin dato", `${noFigura} ${fecha(k.corte_libres)}`] : ["Camas UCI libres", P(lu), `${N(val(k.uci_libres, r))} de ${N(val(k.uci, r))}`],
     ["Vacuna contra el dengue, 2.ª dosis", v == null ? "Sin meta" : P(vacuna(r, "dosis2")), v == null ? "El Minsa no fijó meta en esta región" : `1.ª dosis: ${P(v)}`],
   ]);
-  $("#p-camas").textContent = `${esNac(r) ? "Perú" : NOMBRE.get(r)}, ${fecha(k.corte)}.`;
+  $("#p-camas").textContent = sd ? `${NOMBRE.get(r)} no figura en el reporte del ${fecha(k.corte)}.` : `${esNac(r) ? "Perú" : NOMBRE.get(r)}, ${fecha(k.corte)}.`;
+  $("#g-camas-tipo").hidden = sd;
+  $("#p-camas-libres").textContent = nl ? `Sin datos de ${nl} al ${fecha(k.corte_libres)}.` : "";
   const tipos = { hospitalizacion: "Hospitalización", hosp: "Hospitalización", uci: "UCI", ucin: "Cuidados intermedios (UCIN)", emergencia: "Emergencia", emerg: "Emergencia", uviclin: "Unidad de vigilancia clínica (UVICLIN)", internamiento: "Internamiento" };
-  Obs.barras("g-camas-tipo", Object.keys(cd).filter((x) => tipos[x]).map((x) => ({ clave: x, etiqueta: tipos[x], valor: val(cd[x], r) })));
+  if (!sd) Obs.barras("g-camas-tipo", Object.keys(cd).filter((x) => tipos[x]).map((x) => ({ clave: x, etiqueta: tipos[x], valor: val(cd[x], r) })));
   $("#p-camas-mes").textContent = `Dato nacional, 2026. ${mayus(MESES[k.picos.length - 1])} es parcial.`;
   Obs.columnas("g-camas-mes", k.picos.map((_, i) => MESES[i].slice(0, 3)), k.picos, { nombre: "Máximo de camas" });
   document.querySelectorAll("[data-cama]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cama === estado.cama));
