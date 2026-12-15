@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=39c9689">
-  <link rel="stylesheet" href="../../comun/tema.css?v=39c9689">
-  <link rel="stylesheet" href="../../comun/estilos.css?v=39c9689">
-  <link rel="stylesheet" href="mapa-distritos.css?v=39c9689">
-  <link rel="stylesheet" href="estilos.css?v=39c9689">
+  <link rel="stylesheet" href="../../comun/lib/leaflet-1.9.4.css?v=f57047d">
+  <link rel="stylesheet" href="../../comun/tema.css?v=f57047d">
+  <link rel="stylesheet" href="../../comun/estilos.css?v=f57047d">
+  <link rel="stylesheet" href="mapa-distritos.css?v=f57047d">
+  <link rel="stylesheet" href="estilos.css?v=f57047d">
 </head>
 <body class="cargando">
   <!-- Antes de pintar: el modo incrustado oculta la cabecera desde el primer cuadro (así no salta el diseño al cargar el JS) -->
@@ -54,7 +54,7 @@
         </header>
         <p class="ola-lec" id="ola-lec">
           <span class="ola-dato"><span class="ola-etq">Semana epidemiológica</span><strong id="ola-sem"></strong></span>
-          <span class="ola-dato"><span class="ola-etq">Casos en esa semana</span><strong id="ola-casos"></strong></span>
+          <span class="ola-dato"><span class="ola-etq" id="ola-casos-et">Casos en esa semana</span><strong id="ola-casos"></strong></span>
         </p>
         <div class="ola-mapa">
           <p class="titulo-mapa">Casos semanales por 100 mil habitantes</p>
@@ -81,7 +81,7 @@
       <article class="tarjeta">
         <header><h3>Dónde se juntan los problemas</h3><p>Haz clic en una columna para ordenar las regiones y otra vez para invertir el orden. Cuanto más intenso el color de la celda, más grave es la situación en esa columna. Haz clic en una región para ver su detalle.</p></header>
         <div class="matriz-caja" id="matriz" tabindex="0" role="region" aria-label="Indicadores por región"></div>
-        <p class="pista">Que los casos suban junto con las lluvias no prueba que El Niño sea la causa. «4 semanas» son las últimas cuatro completas de cada fuente. Las muertes por dengue son solo las confirmadas.</p>
+        <p class="pista">Que los casos suban junto con las lluvias no prueba que El Niño sea la causa. <span id="p-matriz"></span> Las muertes por dengue son solo las confirmadas.</p>
       </article>
     </section>
 
@@ -217,14 +217,14 @@
     <p><strong>Cómo citar:</strong> Observatorio para la Democracia y Gobernabilidad (2026). <em>Fenómeno El Niño: sala de salud</em>. Escuela de Gobierno y Políticas Públicas, PUCP.</p>
   </footer>
 
-  <script src="../../comun/lib/echarts-5.6.0.min.js?v=39c9689"></script>
-  <script src="../../comun/lib/leaflet-1.9.4.js?v=39c9689"></script>
-  <script src="../../comun/config.js?v=39c9689"></script>
-  <script src="../../comun/base.js?v=39c9689"></script>
-  <script src="../../comun/graficos.js?v=39c9689"></script>
-  <script src="../../comun/mapa.js?v=39c9689"></script>
-  <script src="../../comun/filtros.js?v=39c9689"></script>
-  <script src="mapa-distritos.js?v=39c9689"></script>
-  <script src="tablero.js?v=39c9689"></script>
+  <script src="../../comun/lib/echarts-5.6.0.min.js?v=f57047d"></script>
+  <script src="../../comun/lib/leaflet-1.9.4.js?v=f57047d"></script>
+  <script src="../../comun/config.js?v=f57047d"></script>
+  <script src="../../comun/base.js?v=f57047d"></script>
+  <script src="../../comun/graficos.js?v=f57047d"></script>
+  <script src="../../comun/mapa.js?v=f57047d"></script>
+  <script src="../../comun/filtros.js?v=f57047d"></script>
+  <script src="mapa-distritos.js?v=f57047d"></script>
+  <script src="tablero.js?v=f57047d"></script>
 </body>
 </html>

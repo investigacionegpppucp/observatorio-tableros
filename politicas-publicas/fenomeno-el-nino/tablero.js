@@ -22,7 +22,7 @@ const ESCALA = {
 const CORRIDO = 2021;      // primer año de la vista de corrido
 const ANIO = { 2017: "#008768", 2023: "#0a7bc2", 2024: "#7f32c8", 2025: "#99b3b3" };
 
-let D, GEO, REG, NOMBRE, IND, SC, SL;   // SC: última semana completa de dengue; SL: la de leptospirosis, hasta la que se compara con 2025
+let D, GEO, REG, NOMBRE, IND, SC, SP, SL;   // SC: última semana completa de dengue; SP: última que ya terminó, aunque su conteo esté incompleto (solo en Panorama); SL: la de leptospirosis, hasta la que se compara con 2025
 let mapaDist = null, distSel = null, DIST = [];
 const mapas = {};
 const $ = (s) => document.querySelector(s);
@@ -80,7 +80,8 @@ const cambioKpi = (a, b) => flecha(a, b) + cambio(a, b);
 
 const dengue = (r) => {
   const s = serie(D.dengue.casos, r);
-  return { s, total: suma(s), muertes: val(D.dengue.muertes, r), invest: val(D.dengue.investigacion, r), alaSE: hasta(s, SC), previo: hasta(serie(D.dengue.curvas[2025], r), SC), ult: ult4(s, SC), antes: ult4(s, SC - 4) };
+  return { s, total: suma(s), muertes: val(D.dengue.muertes, r), invest: val(D.dengue.investigacion, r), alaSE: hasta(s, SC), previo: hasta(serie(D.dengue.curvas[2025], r), SC), ult: ult4(s, SC), antes: ult4(s, SC - 4),
+    alaSP: hasta(s, SP), previoSP: hasta(serie(D.dengue.curvas[2025], r), SP), ultSP: ult4(s, SP) };
 };
 const eda = (r) => {
   const s = esNac(r) ? D.eda.nacional[2026] : D.eda.s2026[r], p = esNac(r) ? D.eda.nacional[2025] : D.eda.s2025[r];
@@ -100,7 +101,7 @@ const vacuna = (r, d = "dosis1") => (val(D.vacunas.meta, r) ? val(D.vacunas[d], 
 
 /* ---------- Indicadores de la matriz (inverso: menos es más grave) ---------- */
 const armarIndicadores = () => [
-  { id: "dengue", corto: "Casos de dengue, 4 semanas, por 100 mil", color: COLOR.dengue, f: (r) => tasa(dengue(r).ult, r, 1e5), fmt: (v) => N(v, 1) },
+  { id: "dengue", corto: "Casos de dengue, 4 semanas, por 100 mil", color: COLOR.dengue, f: (r) => tasa(dengue(r).ultSP, r, 1e5), fmt: (v) => N(v, 1) },
   { id: "muertes", corto: "Muertes por dengue confirmadas", color: COLOR.dengue, f: (r) => dengue(r).muertes, fmt: (v) => N(v) },
   { id: "lepto", corto: "Leptospi­rosis, 2026, por 100 mil", color: COLOR.lepto, f: (r) => lepto(r).tasa, fmt: (v) => N(v, 1) },
   { id: "eda", corto: "EDA, 4 semanas, por mil", color: COLOR.eda, f: (r) => tasa(eda(r).ult, r, 1e3), fmt: (v) => N(v, 1) },
@@ -270,11 +271,12 @@ function columnasAnio(id, anios, valores, color, nombre) {
 
 /* ---------- Minigráficos SVG de las fichas ---------- */
 const mini = (inner) => `<svg class="mini" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true" focusable="false">${inner}</svg>`;
-function spark(valores, color) {
+function spark(valores, color, completa = valores.length) {      // después de «completa», línea punteada
   const n = valores.length, mx = Math.max(...valores, 1);
   const pts = valores.map((v, i) => [(i / Math.max(1, n - 1)) * 240, 44 - (v / mx) * 40]);
-  const linea = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-  return mini(`<polygon points="0,48 ${linea} 240,48" fill="${color}" opacity="0.16"/><polyline points="${linea}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`);
+  const puntos = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`), linea = puntos.join(" ");
+  const trazo = (a, b, extra) => `<polyline points="${puntos.slice(a, b).join(" ")}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"${extra}/>`;
+  return mini(`<polygon points="0,48 ${linea} 240,48" fill="${color}" opacity="0.16"/>${trazo(0, completa, "")}${completa < n ? trazo(completa - 1, n, ' stroke-dasharray="3 3"') : ""}`);
 }
 const barraSimple = (frac, color) => mini(`<rect x="0" y="18" width="240" height="14" fill="${color}" opacity="0.16"/><rect x="0" y="18" width="${Math.max(0, Math.min(1, frac)) * 240}" height="14" fill="${color}"/>`);
 function barrasMes(valores, color) {
@@ -309,9 +311,16 @@ function olaTexto(r) {
     else if (v != null && v <= -0.1) t = `En las últimas cuatro semanas, los casos de dengue${en} bajaron ${N(-v * 100)} %`;
     else t = `Los casos de dengue${en} se mantienen en un nivel parecido al de hace cuatro semanas`;
   }
-  const a = (sp === SC ? `La semana ${SC} es la más alta de 2026, con ${casos(pico, "caso", "casos")}.` : `La semana ${sp} fue la más alta de 2026, con ${casos(pico, "caso", "casos")}; la ${SC} tuvo ${N(fin)}.`) +
-    ` ${incompletas({ completa: SC, ultima: D.dengue.semana }, "línea punteada")}`;
+  const a = olaApoyo(s, pico, sp, fin);
   return { t, a };
+}
+// La última semana terminada (SP) puede tener el conteo incompleto: se muestra, pero el titular compara hasta la última completa (SC)
+function olaApoyo(s, pico, sp, fin) {
+  const ult = s[SP - 1], mas = SP > SC && ult > pico;
+  const alta = mas ? `La semana ${SP} ya es la más alta de 2026, con ${casos(ult, "caso", "casos")}, y su conteo está incompleto: todavía puede subir.`
+    : (sp === SC ? `La semana ${SC} es la más alta de 2026, con ${casos(pico, "caso", "casos")}.` : `La semana ${sp} fue la más alta de 2026, con ${casos(pico, "caso", "casos")}; la ${SC} tuvo ${N(fin)}.`);
+  if (SP === SC) return `${alta} La ${SC} todavía puede subir por notificaciones atrasadas.`;
+  return `${alta}${mas ? "" : ` La ${SP} lleva ${casos(ult, "caso", "casos")}, pero su conteo está incompleto (línea punteada) y todavía puede subir.`} Por eso, la comparación llega hasta la ${SC}.`;
 }
 
 const olaCasos = (w) => serie(D.dengue.casos, estado.region)[w - 1] ?? 0;
@@ -323,14 +332,14 @@ function olaMarca() {
   };
 }
 function olaGrafico() {
-  const t = Obs.tema(), g = Obs.grafico("g-ola"), r = estado.region, s = serie(D.dengue.casos, r), el = $("#g-ola");
+  const t = Obs.tema(), g = Obs.grafico("g-ola"), r = estado.region, s = serie(D.dengue.casos, r).slice(0, SP), el = $("#g-ola");
   const txt = { fontFamily: t.fuente, fontSize: 14, color: t.textoSuave };
   el.setAttribute("aria-label", "Casos de dengue por semana en 2026, con la semana elegida marcada");
   const degradado = new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: "rgba(226,40,77,0.55)" }, { offset: 1, color: "rgba(226,40,77,0.04)" }]);
   const sinCasos = !suma(s);
   const series = [
     { id: "ola-2026", type: "line", data: s.slice(0, SC), symbol: "none", z: 3, lineStyle: { width: 3.5, color: COLOR.dengue }, itemStyle: { color: COLOR.dengue }, areaStyle: { color: degradado }, ...olaMarca() },
-    { id: "ola-2026-inc", type: "line", data: s.map((v, i) => (i >= SC - 1 ? v : null)), symbol: "none", z: 3, silent: true, lineStyle: { width: 3, color: COLOR.dengue, type: [3, 4] } },
+    { id: "ola-2026-inc", type: "line", data: s.map((v, i) => (i >= SC - 1 && SP > SC ? v : null)), symbol: "none", z: 3, silent: true, lineStyle: { width: 3, color: COLOR.dengue, type: [3, 4] } },
   ];
   if (sinCasos) series.push({ id: "ola-ref", type: "line", data: [4], symbol: "none", silent: true, lineStyle: { opacity: 0 } });
   g.resize();
@@ -348,7 +357,7 @@ function olaGrafico() {
     const desde = (e) => {
       const p = [e.offsetX, e.offsetY];
       if (!g.containPixel({ gridIndex: 0 }, p)) return null;
-      return Math.max(1, Math.min(SC, Math.round(g.convertFromPixel({ gridIndex: 0 }, p)[0]) + 1));
+      return Math.max(1, Math.min(SP, Math.round(g.convertFromPixel({ gridIndex: 0 }, p)[0]) + 1));
     };
     zr.on("mousemove", (e) => { const w = desde(e); if (w && w !== ola.sem) { olaPausar(); olaIr(w); } });
     zr.on("click", (e) => { const w = desde(e); if (w) { olaPausar(); olaIr(w); } });
@@ -367,9 +376,10 @@ function olaIr(w, { mapaTambien = true } = {}) {
   const v = olaCasos(w), rg = $("#ola-rango");
   $("#ola-sem").textContent = w;
   $("#ola-casos").textContent = N(v);
+  $("#ola-casos-et").textContent = w > SC ? "Casos hasta ahora, incompleto" : "Casos en esa semana";
   rg.value = w;
-  rg.style.setProperty("--p", `${((w - 1) / (SC - 1)) * 100}%`);
-  rg.setAttribute("aria-valuetext", `Semana ${w}, ${casos(v, "caso", "casos")}`);
+  rg.style.setProperty("--p", `${((w - 1) / (SP - 1)) * 100}%`);
+  rg.setAttribute("aria-valuetext", `Semana ${w}, ${casos(v, "caso", "casos")}${w > SC ? ", conteo incompleto" : ""}`);
   if (mapaTambien) olaMapa();
   Obs.grafico("g-ola").setOption({ series: [{ id: "ola-2026", ...olaMarca() }] });
 }
@@ -383,12 +393,12 @@ function olaPausar() {
 }
 function olaJugar() {
   if (ola.timer) return olaPausar();
-  if (ola.sem >= SC) olaIr(1);
+  if (ola.sem >= SP) olaIr(1);
   const b = $("#ola-play");
   b.setAttribute("aria-pressed", "true");
   b.classList.add("activo");
   $("#ola-play-t").textContent = "Pausar";
-  ola.timer = setInterval(() => { if (ola.sem >= SC) olaPausar(); else olaIr(ola.sem + 1); }, 380);
+  ola.timer = setInterval(() => { if (ola.sem >= SP) olaPausar(); else olaIr(ola.sem + 1); }, 380);
 }
 
 /* ---------- Fichas de los seis temas ---------- */
@@ -399,12 +409,12 @@ function fichas(r, d, l, e, v) {
     ? { pie: `${NOMBRE.get(REG[mTop])} concentra ${N(D.dengue.muertes[mTop])}.`, graf: barraSimple(D.dengue.muertes[mTop] / mTot, COLOR.dengue) }
     : { pie: `${N(d.muertes)} de ${N(mTot)} en todo el país.`, graf: barraSimple(d.muertes / mTot, COLOR.dengue) };
   const lista = [
-    { modulo: "dengue", c: COLOR.dengue, et: "Casos de dengue", valor: N(d.total), nota: `A la semana ${SC}, ${cambio(d.alaSE, d.previo)}.`, graf: spark(d.s.slice(0, SC), COLOR.dengue) },
+    { modulo: "dengue", c: COLOR.dengue, et: "Casos de dengue", valor: N(d.total), nota: `A la semana ${SP}${SP > SC ? " (incompleta)" : ""}, ${cambio(d.alaSP, d.previoSP)}.`, graf: spark(d.s.slice(0, SP), COLOR.dengue, SC) },
     { modulo: "dengue", c: COLOR.dengue, et: "Muertes por dengue", valor: N(d.muertes), nota: "Solo confirmadas.", pie: fichaMuertes.pie, graf: fichaMuertes.graf },
     sinCamas("sin_dengue", r) ? { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: "Sin dato", nota: `La región no figura en el reporte del ${fecha(D.camas.corte)}.`, graf: "" } :
     { modulo: "hospitales", c: COLOR.azul, et: "Camas ocupadas por dengue", valor: N(cam), nota: `${fecha(D.camas.corte)}; ${N(uci)} en UCI.${esNac(r) && D.camas.sin_dengue.length ? ` Sin datos de ${faltanCamas("sin_dengue")}.` : ""}`,
       pie: esNac(r) ? "Máximo de cada mes de 2026." : `${N(uci)} de ${N(cam)} son UCI.`, graf: esNac(r) ? barrasMes(D.camas.picos, COLOR.azul) : barraSimple(cam ? uci / cam : 0, COLOR.azul) },
-    { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${SL}, ${cambio(l.alaSE, l.previo)}.`, graf: spark(l.s.slice(0, D.lepto.completa), COLOR.lepto) },
+    { modulo: "lepto", c: COLOR.lepto, et: "Leptospirosis", valor: N(l.total), nota: `A la semana ${SL}, ${cambio(l.alaSE, l.previo)}.`, graf: spark(l.s.slice(0, D.lepto.terminada), COLOR.lepto, D.lepto.completa) },
     { modulo: "eda", c: COLOR.eda, et: "Casos de EDA", valor: N(e.total), nota: `A la semana ${D.eda.semana}: ${cambio(e.total, e.previo)}.`, graf: spark(e.s, COLOR.eda) },
     { modulo: "hospitales", c: COLOR.azul, et: "Vacuna contra el dengue, 1.ª dosis", valor: v == null ? "Sin meta" : P(v), nota: v == null ? "El Minsa no fijó meta en esta región." : `${N(val(D.vacunas.dosis1, r))} de ${N(val(D.vacunas.meta, r))}, al ${fecha(D.vacunas.corte)}.`, graf: v == null ? "" : barraSimple(v, COLOR.azul) },
   ];
@@ -453,16 +463,17 @@ function panorama() {
   $("#ola-apoyo").textContent = tx.a;
   const primera = !ola.sem;
   if (primera) {
-    ola.sem = SC;
+    ola.sem = SP;
     const rg = $("#ola-rango");
-    rg.max = SC;
-    $("#ola-lim-fin").textContent = `Semana ${SC}`;
+    rg.max = SP;
+    $("#ola-lim-fin").textContent = `Semana ${SP}`;
     // rango fijo para todas las semanas y todas las regiones
-    const todos = REG.flatMap((x) => D.dengue.casos[x].slice(0, SC).map((c) => (c / pob(x)) * 1e5));
+    const todos = REG.flatMap((x) => D.dengue.casos[x].slice(0, SP).map((c) => (c / pob(x)) * 1e5));
     ola.rango = Obs.rango([0, Math.max(...todos)], { log: true });
     rg.oninput = () => { olaPausar(); olaIr(+rg.value); };
     $("#ola-play").onclick = olaJugar;
   }
+  $("#p-matriz").textContent = `Las cuatro semanas de dengue son de la ${SP - 3} a la ${SP}${SP > SC ? ", con la última incompleta" : ""}; las de EDA, de la ${D.eda.semana - 3} a la ${D.eda.semana}.`;
   olaGrafico();
   olaMapa(true);
   Obs.leyendaContinua("ley-ola", ola.rango, ESCALA.dengue, (x) => N(x, 1), mapas["mapa-ola"]);
@@ -1018,6 +1029,7 @@ const arrancar = async () => {
   REG = D.regiones.map((r) => r.region);
   NOMBRE = new Map(D.regiones.map((r) => [r.region, r.nombre]));
   SC = D.dengue.completa;
+  SP = D.dengue.terminada;
   SL = D.lepto.semana_previo;
   IND = armarIndicadores();
   $("#actualizado").textContent = `${fecha(D.actualizado)} de ${D.actualizado.slice(0, 4)}`;
